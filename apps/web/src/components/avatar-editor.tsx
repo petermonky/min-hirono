@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
+import { AppModal } from "./app-modal";
 import { constrain, pinchCrop } from "@/lib/avatar-crop";
 import type { Crop, Point } from "@/lib/avatar-crop";
 
 const INITIAL_CROP: Crop = { x: 0.5, y: 0.5, zoom: 1 };
 
 export function AvatarEditor({ file, onCancel, onSaved }: { file: File; onCancel: () => void; onSaved: (path: string) => void }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const overviewRef = useRef<HTMLCanvasElement>(null);
   const overviewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -51,7 +51,6 @@ export function AvatarEditor({ file, onCancel, onSaved }: { file: File; onCancel
   }, []);
 
   useEffect(() => {
-    dialogRef.current?.showModal();
     const url = URL.createObjectURL(file);
     const image = new window.Image();
     image.onload = () => {
@@ -132,7 +131,7 @@ export function AvatarEditor({ file, onCancel, onSaved }: { file: File; onCancel
     if (!pointers.current.size) endInteraction("pan");
   };
 
-  const save = async () => {
+  const save = async (close: (after?: () => void) => void) => {
     if (!canvasRef.current || !ready || saving) return;
     setSaving(true);
     setError("");
@@ -145,7 +144,7 @@ export function AvatarEditor({ file, onCancel, onSaved }: { file: File; onCancel
       const response = await fetch("/api/account/avatar", { method: "POST", body: form });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not save your profile picture.");
-      onSaved(result.avatarPath);
+      close(() => onSaved(result.avatarPath));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not save your profile picture.");
       setSaving(false);
@@ -153,8 +152,8 @@ export function AvatarEditor({ file, onCancel, onSaved }: { file: File; onCancel
   };
 
   return (
-    <dialog ref={dialogRef} onCancel={(event) => { event.preventDefault(); if (!saving) onCancel(); }} aria-labelledby="avatar-title" aria-describedby="avatar-instructions" className="m-auto max-h-[calc(100dvh-32px)] w-[min(400px,calc(100%-32px))] overflow-y-auto border border-ink bg-canvas p-5 text-ink backdrop:bg-black/40">
-      <h2 id="avatar-title" className="title-text">Profile picture</h2>
+    <AppModal title="Profile picture" onDismiss={onCancel} locked={saving} descriptionId="avatar-instructions">{close => (
+      <div className="p-6">
       <p id="avatar-instructions" className="mb-5 mt-2 text-xs text-secondary">Drag to position. Pinch or use the slider to zoom.</p>
       <div className="relative">
       <canvas
@@ -208,9 +207,10 @@ export function AvatarEditor({ file, onCancel, onSaved }: { file: File; onCancel
       }} />
       <p role="alert" className="mt-2 min-h-5 text-xs text-error">{error}</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <button type="button" disabled={saving} onClick={onCancel} className="chunky-button h-11 bg-canvas text-[10px] uppercase">Cancel</button>
-        <button type="button" disabled={!ready || saving} onClick={save} className="chunky-button h-11 border-ink bg-ink text-[10px] uppercase text-canvas">{saving ? "Saving…" : "Save"}</button>
+        <button type="button" disabled={saving} onClick={() => close()} className="chunky-button h-11 bg-canvas text-[10px] uppercase">Cancel</button>
+        <button type="button" disabled={!ready || saving} onClick={() => void save(close)} className="chunky-button h-11 border-ink bg-ink text-[10px] uppercase text-canvas">{saving ? "Saving…" : "Save"}</button>
       </div>
-    </dialog>
+      </div>
+    )}</AppModal>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { version } from "../../package.json";
+
 import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useRef, useState } from "react";
@@ -69,7 +71,7 @@ export function AccountSettings({ username }: { username: string }) {
   };
 
   return (
-    <main className="min-h-dvh bg-canvas text-ink">
+    <main className="flex min-h-dvh flex-col bg-canvas text-ink">
       <header className="sticky top-0 z-40 bg-canvas">
         <nav className="border-b border-hairline" aria-label="Primary navigation">
           <div className="mx-auto flex h-16 max-w-[1280px] items-center px-5 md:px-8">
@@ -80,7 +82,7 @@ export function AccountSettings({ username }: { username: string }) {
         </nav>
       </header>
 
-      <div className="mx-auto w-full max-w-[1280px] px-5 pb-20 pt-6 md:px-8 md:pb-28 md:pt-8">
+      <div className="mx-auto w-full max-w-[1280px] px-5 pt-6 md:px-8 md:pt-8">
         <Link href="/" className="inline-flex h-11 items-center gap-3 text-[10px] font-bold uppercase" aria-label="Back to collection">
           <Icon name="arrow" className="size-4 rotate-180" />
           Collection
@@ -169,13 +171,16 @@ export function AccountSettings({ username }: { username: string }) {
           )}
 
           <p className="mt-5 min-h-5 text-xs text-success" role="status" aria-live="polite">{message}</p>
+        </section>
+      </div>
+      <footer className="mx-auto mt-auto flex w-full max-w-[1280px] items-center justify-between px-5 pb-4 pt-8 md:px-8">
           <button type="button" aria-haspopup="dialog" onClick={() => setChangelogOpen(true)}
             className="text-[10px] font-semibold text-secondary underline decoration-hairline-strong underline-offset-4 hover:text-ink">
             Changelog
           </button>
+          <span className="text-[11px] text-secondary">v{version}</span>
           {changelogOpen && <ChangelogModal onDismiss={() => setChangelogOpen(false)} />}
-        </section>
-      </div>
+      </footer>
     </main>
   );
 }

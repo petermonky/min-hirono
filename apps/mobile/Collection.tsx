@@ -1,3 +1,4 @@
+import { AppModal } from "./AppModal";
 import { report } from "./app-alert";
 import Animated, {
   Easing,
@@ -11,7 +12,6 @@ import { TapScale } from "@hirono/ui/TapScale.native";
 import { memo, useCallback, useEffect, useMemo, useState, useRef } from "react";
 import {
   AppState,
-  Modal,
   FlatList,
   Image,
   Linking,
@@ -714,47 +714,9 @@ export const Collection = memo(function Collection({
           );
         }}
       />
-      <Modal
-        transparent
-        animationType="none"
-        visible={!!confirmation}
-        onRequestClose={() => setConfirmation(null)}
-      >
-        {confirmation && (
-          <View
-            style={{
-              flex: 1,
-              justifyContent: "center",
-              alignItems: "center",
-              backgroundColor: "rgba(0,0,0,0.58)",
-              padding: 20,
-            }}
-          >
-            <View
-              style={{
-                width: "100%",
-                maxWidth: 440,
-                borderWidth: 1,
-                backgroundColor: "white",
-                padding: 24,
-              }}
-            >
-              <View style={styles.spread}>
-                <Text style={[styles.title, { flex: 1 }]}>
-                  {confirmation.ids
-                    ? "Clear " + confirmation.name + "?"
-                    : "Reset your entire collection?"}
-                </Text>
-                <TapScale
-                  accessibilityLabel="Close dialog"
-                  onPress={() => setConfirmation(null)}
-                  accessibilityRole="button"
-                  style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#e6e6e6" }}
-                >
-                  <Icon name="x" />
-                </TapScale>
-              </View>
-              <Text style={[styles.small, { marginTop: 16, fontSize: 14, lineHeight: 20 }]}>
+      {confirmation && <AppModal title={confirmation.ids ? "Clear " + confirmation.name + "?" : "Reset your entire collection?"}
+        onDismiss={() => setConfirmation(null)}>{close => <View style={{ paddingVertical: 24 }}>
+              <Text style={[styles.small, { fontSize: 14, lineHeight: 20 }]}>
                 {confirmation.ids
                   ? "All " +
                     confirmation.ids.length +
@@ -762,24 +724,20 @@ export const Collection = memo(function Collection({
                   : "Every collectible will be marked missing. This cannot be undone."}
               </Text>
               <View style={[styles.row, { marginTop: 32 }]}>
-                <ConfirmationButton label="Keep it" onPress={() => setConfirmation(null)} />
+                <ConfirmationButton label="Keep it" onPress={() => close()} />
                 <ConfirmationButton
                   label={confirmation.ids ? "Clear release" : "Reset everything"}
                   destructive
-                  onPress={() => {
-                    setConfirmation(null);
+                  onPress={() => close(() => {
                     void clearOwned(
                       confirmation.ids
                         ? { itemIds: confirmation.ids }
                         : { all: true },
                     );
-                  }}
+                  })}
                 />
               </View>
-            </View>
-          </View>
-        )}
-      </Modal>
+        </View>}</AppModal>}
     </View>
   );
 });

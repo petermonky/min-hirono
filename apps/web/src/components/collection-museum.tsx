@@ -8,6 +8,7 @@ import { Icon } from "@/components/icon";
 import { Avatar } from "@/components/avatar";
 import { filterCollection, type OwnershipFilter, type CollectibleItem, type Release } from "@hirono/catalog";
 
+import { AppModal } from "./app-modal";
 import { useSessionData } from "./session-data";
 import { OwnershipWrites } from "@/lib/ownership-writes";
 import { ReleaseCard } from "@/components/collection-cards";
@@ -76,7 +77,6 @@ export function CollectionMuseum({ initialOwned, initialWishlist, username }: { 
   const [accountCanHover, setAccountCanHover] = useState(false);
   const [hoveredAccountAction, setHoveredAccountAction] = useState<"download" | "logout" | "settings" | "friends" | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const progressSectionRef = useRef<HTMLElement>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
@@ -121,11 +121,6 @@ export function CollectionMuseum({ initialOwned, initialWishlist, username }: { 
       window.removeEventListener("scroll", closeOnScroll);
     };
   }, [accountCanHover, accountOpen]);
-
-  useEffect(() => {
-    if (confirmation) dialogRef.current?.showModal();
-    else if (dialogRef.current?.open) dialogRef.current.close();
-  }, [confirmation]);
 
   useEffect(() => {
     if (!toast) return;
@@ -526,17 +521,15 @@ export function CollectionMuseum({ initialOwned, initialWishlist, username }: { 
         </div>
       </footer>
 
-      <dialog ref={dialogRef} onCancel={() => setConfirmation(null)} className="m-auto w-[min(440px,calc(100%-40px))] border border-ink bg-canvas p-0 text-ink">
-        {confirmation && <div className="p-6 md:p-8">
-          <button type="button" onClick={() => setConfirmation(null)} aria-label="Close dialog" className="absolute right-4 top-4 grid size-11 place-items-center border border-hairline bg-canvas hover:border-ink"><Icon name="x" /></button>
-          <h2 className="display-sm pr-8">{confirmation.title}</h2>
-          <p className="mt-4 text-sm leading-5 text-secondary">{confirmation.body}</p>
+      {confirmation && <AppModal title={confirmation.title} onDismiss={() => setConfirmation(null)}>{close => (
+        <div className="p-6">
+          <p className="text-sm leading-5 text-secondary">{confirmation.body}</p>
           <div className="mt-8 grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setConfirmation(null)} className="chunky-button h-11 bg-canvas text-xs hover:bg-surface-hover">Keep it</button>
-            <button type="button" onClick={() => { confirmation.action(); setConfirmation(null); }} className="chunky-button h-11 border-error bg-error text-xs text-white">{confirmation.actionLabel}</button>
+            <button type="button" onClick={() => close()} className="chunky-button h-11 bg-canvas text-xs hover:bg-surface-hover">Keep it</button>
+            <button type="button" onClick={() => close(confirmation.action)} className="chunky-button h-11 border-error bg-error text-xs text-white">{confirmation.actionLabel}</button>
           </div>
-        </div>}
-      </dialog>
+        </div>
+      )}</AppModal>}
 
       <div role="status" aria-live="polite" className={`fixed bottom-5 left-1/2 z-50 -translate-x-1/2 bg-ink px-5 py-3 text-xs text-canvas transition-all duration-200 ${toast ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"}`}>{toast}</div>
 

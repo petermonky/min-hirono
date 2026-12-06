@@ -14,8 +14,8 @@ const released: ReadonlyArray<ChangelogRelease & { status: "released" }> = [
     date: "2026-12-06",
     status: "released",
     updates: [
-      { title: "Changelog in Settings", description: "Open Settings and tap Changelog on web or Android. The Reset button is now at the bottom left of the collection footer." },
-      { title: "Android dialogs", description: "Update prompts, password confirmations, and error messages use the app’s own dialogs. If several messages arrive together, you can read them one at a time." },
+      { title: "Changelog in Settings", description: "Tap Changelog at the bottom left of Settings on web or Android. The Reset button is now at the bottom left of the collection footer." },
+      { title: "Android dialogs", description: "Update prompts, confirmations, and errors use the same layout and opening and closing animations as Changelog. If several messages arrive together, you can read them one at a time." },
       { title: "New collectibles", description: "Track the Between Places plush pendants, both UV WWR figurines, Well Pharmacy, The Little Prince figurine, Bear Vinyl Plush Doll, and the Bear and Dino hand puppets. Snowman now counts toward completion. Both hand puppets have standard rarity." },
       { title: "Refresh your collection", description: "New catalogue items appear when you refresh. Reopening a friend’s profile reuses their collection and wishlist. Pull down on Android or reload the web page to see changes." },
       { title: "Your collection on Android", description: "Use your existing account to collect and wishlist items, visit friends, and crop your profile picture. Settings shows your app version, and the app prompts you when a newer APK is available." },

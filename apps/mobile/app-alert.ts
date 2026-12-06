@@ -1,5 +1,6 @@
 type Action = { text: string; onPress?: () => void };
-type Notice = { title: string; message: string; actions: Action[]; cancelable: boolean };
+type Notice = { id: number; title: string; message: string; actions: Action[]; cancelable: boolean };
+let nextId = 0;
 const queue: Notice[] = [];
 const listeners = new Set<() => void>();
 
@@ -17,7 +18,7 @@ export function currentAlert() {
 }
 
 export function showAlert(title: string, message: string, actions: Action[] = [{ text: "OK" }], cancelable = false) {
-  queue.push({ title, message, actions, cancelable });
+  queue.push({ id: ++nextId, title, message, actions, cancelable });
   notify();
 }
 
