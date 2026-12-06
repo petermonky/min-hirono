@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
-import { releases } from "@hirono/catalog";
+import { getCatalog } from "@/lib/catalog";
 import { getSession } from "@/lib/session";
 import { getWishlistItemIds, setItemWishlisted } from "@/lib/wishlist-store";
-
-const validIds = new Set(releases.flatMap((release) => release.items.map((item) => item.id)));
 
 export async function GET() {
   const session = await getSession();
@@ -27,10 +25,14 @@ export async function PATCH(request: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid wishlist update." }, { status: 400 });
   }
-  if (!payload || typeof payload.itemId !== "string" || !validIds.has(payload.itemId) || typeof payload.wishlisted !== "boolean") {
+  if (!payload || typeof payload.itemId !== "string" || typeof payload.wishlisted !== "boolean") {
     return NextResponse.json({ error: "Invalid wishlist update." }, { status: 400 });
   }
   try {
+    const releases = await getCatalog();
+    if (!releases.some(release => release.items.some(item => item.id === payload.itemId))) {
+      return NextResponse.json({ error: "Invalid wishlist update." }, { status: 400 });
+    }
     await setItemWishlisted(session.username, payload.itemId, payload.wishlisted);
     return NextResponse.json({ ok: true });
   } catch (error) {

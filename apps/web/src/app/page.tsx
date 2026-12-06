@@ -1,7 +1,6 @@
 import { AccessGate } from "@/components/access-gate";
 import { CollectionMuseum } from "@/components/collection-museum";
 import { getOwnedCollectibleIds } from "@/lib/collection-store";
-import { releases } from "@hirono/catalog";
 import { getSession } from "@/lib/session";
 import { getWishlistItemIds } from "@/lib/wishlist-store";
 
@@ -14,5 +13,6 @@ export default async function Home() {
     getOwnedCollectibleIds(session.username),
     getWishlistItemIds(session.username),
   ]);
-  return <CollectionMuseum releases={releases} initialOwned={initialOwned} initialWishlist={initialWishlist} username={session.username} avatarPath={session.avatarPath} />;
+
+  return <CollectionMuseum initialOwned={initialOwned} initialWishlist={initialWishlist} username={session.username} />;
 }

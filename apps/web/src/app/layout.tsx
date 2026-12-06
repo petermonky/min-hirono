@@ -6,6 +6,10 @@ import "@fontsource/barlow/500.css";
 import "@fontsource/barlow/700.css";
 import "@fontsource/barlow/900.css";
 import { NavigationProgress } from "@/components/navigation-progress";
+import { getSession } from "@/lib/session";
+import { getCatalog } from "@/lib/catalog";
+import { getFriendsDirectory } from "@/lib/friends-store";
+import { SessionDataProvider } from "@/components/session-data";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -27,7 +31,11 @@ export const viewport: Viewport = {
   themeColor: "#FFFFFF",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const session = await getSession();
+  const data = session && await Promise.all([
+    getCatalog(), getFriendsDirectory(session.username).catch(error => { console.error(error); return null; }),
+  ]);
   return (
     <html lang="en" style={{
       "--motion-easing": `cubic-bezier(${panelMotion.curve.join(",")})`,
@@ -39,7 +47,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     } as CSSProperties}>
       <body className="antialiased">
         <Suspense fallback={null}><NavigationProgress /></Suspense>
-        {children}
+        {session && data ? <SessionDataProvider key={session.username} releases={data[0]} initialDirectory={data[1]} initialAvatarPath={session.avatarPath}>{children}</SessionDataProvider> : children}
       </body>
     </html>
   );

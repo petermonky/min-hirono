@@ -4,8 +4,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FriendsDirectory } from "@/components/friends-directory";
 import { Icon } from "@/components/icon";
-import { allReleasedItemIds } from "@hirono/catalog";
-import { getFriendsDirectory } from "@/lib/friends-store";
 import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -14,8 +12,6 @@ export const metadata: Metadata = { title: "Friends · your hirono" };
 export default async function FriendsPage() {
   const session = await getSession();
   if (!session) redirect("/");
-  const directory = await getFriendsDirectory(session.username);
-  const total = allReleasedItemIds.size;
 
   return (
     <main className="min-h-dvh bg-canvas text-ink">
@@ -35,7 +31,7 @@ export default async function FriendsPage() {
           Collection
         </Link>
 
-        <FriendsDirectory initialData={directory} total={total} />
+        <FriendsDirectory />
       </div>
     </main>
   );

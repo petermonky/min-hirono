@@ -9,6 +9,7 @@ import Animated, {
 import { TapScale } from "@hirono/ui/TapScale.native";
 import { memo, useCallback, useEffect, useMemo, useState, useRef } from "react";
 import {
+  AppState,
   Modal,
   FlatList,
   Image,
@@ -17,8 +18,7 @@ import {
   View,
 } from "react-native";
 import {
-  allReleasedItemIds,
-  releases,
+  type Release,
   filterCollection,
   type Category,
   type OwnershipFilter,
@@ -44,9 +44,30 @@ import { url, type Client } from "./api";
 
 import {
   applySavedUpdate,
+  ItemWrites,
+  itemUpdate,
+  type ItemField,
   type CollectionUpdate,
   type Saved,
 } from "./collection-update";
+
+function ConfirmationButton({ label, destructive, onPress }: {
+  label: string;
+  destructive?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <TapScale accessibilityRole="button" onPress={onPress} style={{
+      flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center",
+      borderWidth: 1, borderColor: destructive ? "#c91524" : "#111",
+      backgroundColor: destructive ? "#c91524" : "white",
+    }}>
+      <Text style={{ fontFamily: "BarlowBold", fontSize: 12, lineHeight: 16, color: destructive ? "white" : "#111" }}>
+        {label}
+      </Text>
+    </TapScale>
+  );
+}
 
 function FilterControls({
   query,
@@ -158,17 +179,57 @@ function FilterRail({
 }
 
 export const Collection = memo(function Collection({
+  catalog,
+  refreshCatalog,
+  friendAvatar,
   client,
   friend,
   token,
   back,
 }: {
+  catalog: { releases: Release[]; releasedIds: Set<string> };
+  refreshCatalog: () => Promise<void>;
   client: Client;
+  friendAvatar?: string | null;
   friend?: string;
   token?: string;
   back?: () => void;
 }) {
-  const [saved, setSaved] = useState<Saved | null>(null);
+  const { releases, releasedIds: allReleasedItemIds } = catalog;
+  const [saved, renderSaved] = useState<Saved | null>(null);
+  const latest = useRef<Saved | null>(null);
+  const setSaved = useCallback((value: Saved) => {
+    latest.current = value;
+    renderSaved(value);
+  }, []);
+  const writes = useRef<ItemWrites | null>(null);
+  useEffect(() => {
+    const queue = new ItemWrites(
+      async (field, id, value) => {
+        await client(
+          field === "owned" ? "collection" : "wishlist",
+          "PATCH",
+          itemUpdate(field, id, value),
+        );
+      },
+      (field, id, value, error) => {
+        if (latest.current)
+          setSaved(
+            applySavedUpdate(latest.current, itemUpdate(field, id, value)),
+          );
+        report(error);
+      },
+    );
+    writes.current = queue;
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state !== "active") void queue.flush();
+    });
+    return () => {
+      subscription.remove();
+      writes.current = null;
+      void queue.flush();
+    };
+  }, [client, setSaved]);
   const [busy, setBusy] = useState(false);
   const lock = useRef(true);
   const [initialLoading, setInitialLoading] = useState(true);
@@ -193,7 +254,9 @@ export const Collection = memo(function Collection({
     setRefreshing(true);
     setBusy(true);
     try {
-      setSaved(await load());
+      await writes.current?.flush();
+      const [data] = await Promise.all([load(), refreshCatalog()]);
+      setSaved(data);
     } catch (e) {
       report(e);
     } finally {
@@ -201,7 +264,7 @@ export const Collection = memo(function Collection({
       setBusy(false);
       setRefreshing(false);
     }
-  }, [load]);
+  }, [load, setSaved, refreshCatalog]);
   useEffect(() => {
     let active = true;
     load()
@@ -220,30 +283,40 @@ export const Collection = memo(function Collection({
     return () => {
       active = false;
     };
-  }, [load]);
-  const change = useCallback(
-    async (update: CollectionUpdate) => {
-      if (lock.current || friend || !saved) return;
-      const before = saved;
-      setSaved(applySavedUpdate(before, update));
-      lock.current = true;
-      setBusy(true);
-      try {
-        await client(
-          "wishlisted" in update ? "wishlist" : "collection",
-          "itemId" in update ? "PATCH" : "DELETE",
-          update,
-        );
-      } catch (e) {
-        setSaved(before);
-        report(e);
-      } finally {
-        lock.current = false;
-        setBusy(false);
-      }
+  }, [load, setSaved]);
+  const toggleItem = useCallback(
+    (field: ItemField, id: string) => {
+      if (lock.current || friend || !latest.current || !writes.current) return;
+      const before = latest.current[field].includes(id);
+      setSaved(
+        applySavedUpdate(latest.current, itemUpdate(field, id, !before)),
+      );
+      writes.current.set(field, id, before, !before);
     },
-    [client, friend, saved],
+    [friend, setSaved],
   );
+
+  async function clearOwned(
+    update: Extract<CollectionUpdate, { all: true } | { itemIds: string[] }>,
+  ) {
+    if (lock.current || friend || !latest.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      await writes.current?.flush();
+      const before = latest.current;
+      setSaved(applySavedUpdate(before, update));
+      try {
+        await client("collection", "DELETE", update);
+      } catch (error) {
+        setSaved(before);
+        report(error);
+      }
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const term = query.trim().toLowerCase();
   const ownedIds = useMemo(() => new Set(saved?.owned), [saved?.owned]);
@@ -261,7 +334,7 @@ export const Collection = memo(function Collection({
         owned: ownedIds,
         wishlist: wishlistIds,
       }),
-    [query, category, mixed, mode, ownedIds, wishlistIds],
+    [releases, query, category, mixed, mode, ownedIds, wishlistIds],
   );
   const modes: OwnershipFilter[] = friend
     ? ["owned", "wishlist"]
@@ -307,19 +380,6 @@ export const Collection = memo(function Collection({
   const listData = useMemo<Row[]>(
     () => ["toolbar", "summary", ...(saved ? rows : [])],
     [saved, rows],
-  );
-  const [onScreen, setOnScreen] = useState(() => new Set<string>());
-  const trackVisible = useCallback(
-    ({ viewableItems }: { viewableItems: { item: Row }[] }) => {
-      setOnScreen(
-        new Set(
-          viewableItems.flatMap(({ item }) =>
-            typeof item === "string" ? [] : [item.id],
-          ),
-        ),
-      );
-    },
-    [],
   );
   const toggleSeries = useCallback(
     (id: string) => {
@@ -437,7 +497,6 @@ export const Collection = memo(function Collection({
         ref={list}
         data={listData}
         keyExtractor={(r) => (typeof r === "string" ? r : r.id)}
-        onViewableItemsChanged={trackVisible}
         windowSize={7}
         initialNumToRender={6}
         maxToRenderPerBatch={4}
@@ -452,7 +511,7 @@ export const Collection = memo(function Collection({
             <View style={{ paddingHorizontal: 20, paddingTop: 24 }}>
               <Back label="Friends" onPress={back} />
               <View style={[styles.row, { paddingVertical: 40, gap: 20 }]}>
-                <Avatar username={friend} token={token} size={80} />
+                <Avatar username={friend} token={token} version={friendAvatar ?? null} size={80} />
                 <View style={{ flex: 1, gap: 16 }}>
                   <Text style={styles.title}>{friend}</Text>
                   <Progress owned={count} total={total} />
@@ -633,7 +692,6 @@ export const Collection = memo(function Collection({
                   ? !collapsed.includes(release.id)
                   : expanded.includes(release.id)
               }
-              inView={onScreen.has(release.id)}
               first={index === 2}
               showYear={index === 2 || rows[index - 3]?.year !== release.year}
               toggle={toggleSeries}
@@ -643,7 +701,7 @@ export const Collection = memo(function Collection({
               ownedIds={ownedIds}
               wishlistIds={wishlistIds}
               busy={busy}
-              change={change}
+              toggleItem={toggleItem}
               setConfirmation={setConfirmation}
             />
           );
@@ -683,12 +741,13 @@ export const Collection = memo(function Collection({
                 <TapScale
                   accessibilityLabel="Close dialog"
                   onPress={() => setConfirmation(null)}
-                  style={{ padding: 12 }}
+                  accessibilityRole="button"
+                  style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#e6e6e6" }}
                 >
                   <Icon name="x" />
                 </TapScale>
               </View>
-              <Text style={[styles.small, { marginTop: 16 }]}>
+              <Text style={[styles.small, { marginTop: 16, fontSize: 14, lineHeight: 20 }]}>
                 {confirmation.ids
                   ? "All " +
                     confirmation.ids.length +
@@ -696,34 +755,19 @@ export const Collection = memo(function Collection({
                   : "Every collectible will be marked missing. This cannot be undone."}
               </Text>
               <View style={[styles.row, { marginTop: 32 }]}>
-                <View style={{ flex: 1 }}>
-                  <Button
-                    label="Keep it"
-                    onPress={() => setConfirmation(null)}
-                  />
-                </View>
-                <TapScale
-                  accessibilityRole="button"
-                  style={{
-                    flex: 1,
-                    minHeight: 44,
-                    backgroundColor: "#c91524",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
+                <ConfirmationButton label="Keep it" onPress={() => setConfirmation(null)} />
+                <ConfirmationButton
+                  label={confirmation.ids ? "Clear release" : "Reset everything"}
+                  destructive
                   onPress={() => {
                     setConfirmation(null);
-                    void change(
+                    void clearOwned(
                       confirmation.ids
                         ? { itemIds: confirmation.ids }
                         : { all: true },
                     );
                   }}
-                >
-                  <Text style={[styles.label, { color: "white" }]}>
-                    {confirmation.ids ? "Clear release" : "Reset everything"}
-                  </Text>
-                </TapScale>
+                />
               </View>
             </View>
           </View>
@@ -737,10 +781,11 @@ type Series = ReturnType<typeof filterCollection>[number];
 type Row = "toolbar" | "summary" | Series;
 type Confirmation = { name?: string; ids?: string[] };
 
+const releaseActionText = { fontFamily: "BarlowBold", fontSize: 10, lineHeight: 15, color: "#666" };
+
 const SeriesRow = memo(function SeriesRow({
   release,
   open,
-  inView,
   first,
   showYear,
   toggle,
@@ -750,12 +795,11 @@ const SeriesRow = memo(function SeriesRow({
   ownedIds,
   wishlistIds,
   busy,
-  change,
+  toggleItem,
   setConfirmation,
 }: {
   release: Series;
   open: boolean;
-  inView: boolean;
   first: boolean;
   showYear: boolean;
   toggle: (id: string) => void;
@@ -765,7 +809,7 @@ const SeriesRow = memo(function SeriesRow({
   ownedIds: Set<string>;
   wishlistIds: Set<string>;
   busy: boolean;
-  change: (update: CollectionUpdate) => Promise<void>;
+  toggleItem: (field: ItemField, id: string) => void;
   setConfirmation: (value: Confirmation) => void;
 }) {
   const releaseOwned = release.items.filter((i) => ownedIds.has(i.id)).length;
@@ -781,34 +825,32 @@ const SeriesRow = memo(function SeriesRow({
           gap: 24,
         }}
       >
-        <View style={[styles.spread, { flexWrap: "wrap" }]}>
-          <Text style={styles.label}>{visible.length} collectibles shown</Text>
-          {release.sourceUrl && (
-            <Text
-              accessibilityRole="link"
-              style={styles.label}
-              onPress={() => Linking.openURL(release.sourceUrl!).catch(report)}
-            >
-              {release.sourceKind === "official-archive"
-                ? "Official POP MART archive"
-                : "Official POP MART"}
-            </Text>
-          )}
-          {!friend && releaseOwned > 0 && (
-            <Text
-              accessibilityRole="button"
-              disabled={busy}
-              style={styles.label}
-              onPress={() =>
-                setConfirmation({
-                  name: release.name,
-                  ids: release.items.map((i) => i.id),
-                })
-              }
-            >
-              Clear release
-            </Text>
-          )}
+        <View style={[styles.spread, { flexWrap: "wrap", gap: 12 }]}>
+          <Text style={[styles.label, { fontFamily: "BarlowMedium", color: "#8d8d8d" }]}>
+            {visible.length} {visible.length === 1 ? "collectible" : "collectibles"} shown
+          </Text>
+          <View style={[styles.row, { gap: 16 }]}>
+            {release.sourceUrl && (
+              <TapScale
+                accessibilityRole="link"
+                onPress={() => Linking.openURL(release.sourceUrl!).catch(report)}
+                style={{ borderBottomWidth: 1, borderColor: "#bdbdbd" }}
+              >
+                <Text style={releaseActionText}>
+                  {release.sourceKind === "official-archive" ? "Official POP MART archive" : "Official POP MART"}
+                </Text>
+              </TapScale>
+            )}
+            {!friend && releaseOwned > 0 && !upcoming && (
+              <TapScale
+                accessibilityRole="button"
+                disabled={busy}
+                onPress={() => setConfirmation({ name: release.name, ids: release.items.map((i) => i.id) })}
+              >
+                <Text style={releaseActionText}>Clear release</Text>
+              </TapScale>
+            )}
+          </View>
         </View>
         <View
           style={{
@@ -839,6 +881,7 @@ const SeriesRow = memo(function SeriesRow({
                     i.image.src ? (
                       <Image
                         accessibilityLabel={i.image.alt}
+                        fadeDuration={0}
                         resizeMethod="resize"
                         source={{ uri: url(i.image.src) }}
                         style={{ flex: 1 }}
@@ -851,18 +894,10 @@ const SeriesRow = memo(function SeriesRow({
                   savingOwned={busy}
                   savingWishlist={busy}
                   onOwnership={
-                    friend
-                      ? undefined
-                      : () => change({ itemId: i.id, owned: !owned })
+                    friend ? undefined : () => toggleItem("owned", i.id)
                   }
                   onWishlist={
-                    friend
-                      ? undefined
-                      : () =>
-                          change({
-                            itemId: i.id,
-                            wishlisted: !wished,
-                          })
+                    friend ? undefined : () => toggleItem("wishlist", i.id)
                   }
                 />
               </View>
@@ -876,12 +911,13 @@ const SeriesRow = memo(function SeriesRow({
       visible,
       friend,
       releaseOwned,
+      upcoming,
       busy,
       setConfirmation,
       cellWidth,
       ownedIds,
       wishlistIds,
-      change,
+      toggleItem,
     ],
   );
   return (
@@ -926,6 +962,7 @@ const SeriesRow = memo(function SeriesRow({
             {release.coverImage ? (
               <Image
                 accessibilityLabel={release.name}
+                fadeDuration={0}
                 resizeMethod="resize"
                 source={{ uri: url(release.coverImage) }}
                 style={{ width: 120, height: 120 }}
@@ -997,7 +1034,6 @@ const SeriesRow = memo(function SeriesRow({
         </TapScale>
         <SlidePanel
           open={open}
-          premeasure={inView}
           gap={wide ? panelMotion.wideSeriesGap : panelMotion.seriesGap}
         >
           {renderGrid}

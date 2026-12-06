@@ -1,5 +1,5 @@
 import { TapScale } from "@hirono/ui/TapScale.native";
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import {
   Alert,
   Animated,
@@ -320,6 +320,8 @@ export function Search(props: TextInputProps) {
     </View>
   );
 }
+export const AvatarRefresh = createContext(0);
+
 export function Avatar({
   username,
   token,
@@ -328,7 +330,7 @@ export function Avatar({
 }: {
   username: string;
   token: string;
-  version?: string | null;
+  version: string | null;
   size?: number;
 }) {
   const uri = url(
@@ -336,6 +338,7 @@ export function Avatar({
       encodeURIComponent(username) +
       (version ? "&v=" + encodeURIComponent(version) : ""),
   );
+  const imageKey = useContext(AvatarRefresh) + ":" + uri;
   const [failed, setFailed] = useState("");
   return (
     <View
@@ -352,10 +355,11 @@ export function Avatar({
       }}
     >
       <Icon name="user" size={size >= 112 ? 44 : size >= 80 ? 32 : 20} />
-      {version !== null && failed !== uri && (
+      {!!version && failed !== imageKey && (
         <Image
-          source={{ uri, headers: { Authorization: "Bearer " + token } }}
-          onError={() => setFailed(uri)}
+          key={imageKey}
+          source={{ uri, cache: "force-cache", headers: { Authorization: "Bearer " + token } }}
+          onError={() => setFailed(imageKey)}
           style={{ width: size, height: size, position: "absolute" }}
         />
       )}

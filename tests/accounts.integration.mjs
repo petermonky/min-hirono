@@ -4,6 +4,8 @@ import { createHmac, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import next from "next";
+import { readFile } from "node:fs/promises";
+import { createClient } from "@supabase/supabase-js";
 
 // Only the local Hirono stack is used. Each run owns its two fixture accounts.
 const status = JSON.parse(
@@ -64,6 +66,7 @@ const login = (username, password, headers = {}) =>
 const password = randomUUID(),
   replacement = randomUUID();
 const native = { "x-hirono-client": "android" };
+let photoPath;
 try {
   sql(
     `insert into public.accounts(username,password_hash) select username, extensions.crypt('${password}',extensions.gen_salt('bf',4)) from unnest(array['${alice}','${bob}']) as username`,
@@ -79,7 +82,29 @@ try {
   }
   const web = await browser(alice),
     other = await browser(bob);
-  const itemId = "hirono-little-mischief-robot";
+  const form = new FormData();
+  form.append("image", new Blob([await readFile("apps/web/public/brand/favicon-32.png")], { type: "image/png" }), "profile.png");
+  const upload = await fetch(base + "account/avatar", { method: "POST", headers: bearer, body: form });
+  assert.equal(upload.status, 200);
+  photoPath = (await upload.json()).avatarPath;
+  const directory = await request("friends", "GET", bearer);
+  assert.equal((await directory.json()).avatarPath, photoPath);
+  const avatarUrl = base + "account/avatar?" + new URLSearchParams({ username: alice, v: photoPath });
+  const photo = await fetch(avatarUrl, { headers: bearer });
+  assert.equal(photo.status, 200);
+  assert.match(photo.headers.get("cache-control"), /private.*immutable/);
+  assert.match(photo.headers.get("vary"), /Authorization/i);
+  assert.equal((await fetch(avatarUrl, { headers: { ...bearer, "If-None-Match": photo.headers.get("etag") } })).status, 304);
+  assert.equal((await fetch(avatarUrl)).status, 401);
+  const catalog = await request("catalog", "GET");
+  assert.equal(catalog.status, 200);
+  const { releases } = await catalog.json();
+  const release = releases.find(entry => entry.status !== "upcoming" && entry.items.length);
+  assert.ok(release, "published catalog includes a released collectible");
+  const itemId = release.items[0].id;
+  const page = await fetch(new URL("/", base), { headers: web });
+  assert.equal(page.status, 200);
+  assert.ok((await page.text()).includes(release.id), "web collection uses catalog releases");
   assert.equal(
     (await request("collection", "PATCH", bearer, { itemId, owned: true }))
       .status,
@@ -142,6 +167,7 @@ try {
     "Account isolation, legacy import confirmation, credential revocation, and concurrent login limiting passed.",
   );
 } finally {
+  if (photoPath) await createClient(status.API_URL, key).storage.from("avatars").remove([photoPath]);
   server.closeAllConnections();
   await new Promise((resolve) => server.close(resolve));
   await app.close();

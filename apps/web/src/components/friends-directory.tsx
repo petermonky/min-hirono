@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSessionData } from "./session-data";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import type { Friend, FriendsDirectoryData, UserSearchResult } from "@/lib/friends-store";
@@ -27,9 +28,9 @@ function ProfileRow({ person, total, children }: { person: Friend; total: number
   </div>;
 }
 
-export function FriendsDirectory({ initialData, total }: { initialData: FriendsDirectoryData; total: number }) {
+export function FriendsDirectory() {
   const router = useRouter();
-  const [directory, setDirectory] = useState(initialData);
+  const { directory, setDirectory, total } = useSessionData();
   const [query, setQuery] = useState("");
   const normalizedQuery = query.trim().toLowerCase();
   const [searchResult, setSearchResult] = useState<{ query: string; users: UserSearchResult[] }>({ query: "", users: [] });
@@ -49,7 +50,7 @@ export function FriendsDirectory({ initialData, total }: { initialData: FriendsD
     if (!response.ok) throw new Error("Could not refresh your friends.");
     const data: FriendsDirectoryData = await response.json();
     if (version === refreshVersion.current) setDirectory(data);
-  }, [router]);
+  }, [router, setDirectory]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -69,21 +70,9 @@ export function FriendsDirectory({ initialData, total }: { initialData: FriendsD
   }, [normalizedQuery, revision, router]);
 
   useEffect(() => {
-    const update = () => {
-      if (document.visibilityState !== "visible" || pending.current.size) return;
-      void refresh().catch(() => setError("Could not refresh your friends."));
-      setRevision((current) => current + 1);
-    };
-    window.addEventListener("focus", update);
-    document.addEventListener("visibilitychange", update);
-    const timer = window.setInterval(update, 30_000);
-    return () => {
-      window.removeEventListener("focus", update);
-      document.removeEventListener("visibilitychange", update);
-      window.clearInterval(timer);
-      refreshVersion.current += 1;
-    };
-  }, [refresh]);
+    if (!directory) void refresh().catch(() => setError("Could not load your friends."));
+    return () => { refreshVersion.current++; };
+  }, [directory, refresh]);
 
   const action = async (key: string, body: { username: string } | { id: string; action: "accept" | "reject" }) => {
     if (pending.current.has(key)) return;
@@ -155,7 +144,7 @@ export function FriendsDirectory({ initialData, total }: { initialData: FriendsD
         </ul>}
     </section>}
 
-    {directory.invitations.length > 0 && <section className={normalizedQuery ? "mt-8" : "mt-2"} aria-labelledby="friend-invites-title">
+    {directory && directory.invitations.length > 0 && <section className={normalizedQuery ? "mt-8" : "mt-2"} aria-labelledby="friend-invites-title">
       <h2 id="friend-invites-title" className="mb-2 text-[10px] font-bold uppercase text-mute">Invites</h2>
       <ul className="divide-y divide-hairline border-y border-hairline">
         {directory.invitations.map((invite) => <li key={invite.id}>
@@ -169,9 +158,9 @@ export function FriendsDirectory({ initialData, total }: { initialData: FriendsD
       </ul>
     </section>}
 
-    <section className={directory.invitations.length || normalizedQuery ? "mt-8" : "mt-2"} aria-labelledby="current-friends-title">
+    <section className={directory?.invitations.length || normalizedQuery ? "mt-8" : "mt-2"} aria-labelledby="current-friends-title">
       <h2 id="current-friends-title" className="mb-2 text-[10px] font-bold uppercase text-mute">Current friends</h2>
-      {directory.friends.length ? <ul className="divide-y divide-hairline border-y border-hairline">
+      {!directory ? <p className="py-5 text-xs text-secondary">{error ? "Reload to retry." : "Loading friends…"}</p> : directory.friends.length ? <ul className="divide-y divide-hairline border-y border-hairline">
         {directory.friends.map((friend) => <li key={friend.username}>
           <Link href={`/friends/${encodeURIComponent(friend.username)}`} aria-label={`View ${friend.username}’s collection`}>
             <ProfileRow person={friend} total={total}><Icon name="chevron" className="size-4 shrink-0 -rotate-90 text-mute" /></ProfileRow>

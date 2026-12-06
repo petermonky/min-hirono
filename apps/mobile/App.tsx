@@ -32,6 +32,7 @@ import {
 } from "./api";
 import {
   Avatar,
+  AvatarRefresh,
   Button,
   Field,
   Header,
@@ -43,7 +44,9 @@ import {
   styles,
 } from "./controls";
 import { Collection } from "./Collection";
-import { Friends } from "./Friends";
+import { useSessionLoad } from "./use-session-load";
+import { Friends, type Directory } from "./Friends";
+import { useCatalog } from "./use-catalog";
 import { useReleaseUpdate } from "./use-release-update";
 import { Settings } from "./Settings";
 
@@ -129,8 +132,10 @@ function Login({ onLogin }: { onLogin: (session: Session) => void }) {
   );
 }
 function Museum({ session, logout }: { session: Session; logout: () => void }) {
+  const { catalog, failed, refresh: refreshCatalog } = useCatalog();
   const [screen, navigate] = useState("Collection");
-  const [avatarVersion, setAvatarVersion] = useState("");
+  const [avatarRefresh, setAvatarRefresh] = useState(0);
+  const [avatarVersion, setAvatarVersion] = useState<string>();
   const [menu, setMenu] = useState(false);
   const labels = useTransition(Number(menu), 150);
   const [history, setHistory] = useState(false);
@@ -183,6 +188,23 @@ function Museum({ session, logout }: { session: Session; logout: () => void }) {
     },
     [session.token, logout],
   );
+  const loadDirectory = useCallback(
+    () => client<Directory>("friends"),
+    [client],
+  );
+  const directory = useSessionLoad(loadDirectory);
+  const refreshSession = async () => {
+    const [, updated] = await Promise.all([
+      refreshCatalog(),
+      directory.refresh(),
+    ]);
+    setAvatarRefresh((value) => value + 1);
+    if (updated)
+      setAvatarVersion((current) =>
+        current === avatarVersion ? undefined : current,
+      );
+  };
+  const ownAvatar = avatarVersion ?? directory.data?.avatarPath ?? null;
   useEffect(() => {
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
@@ -204,14 +226,40 @@ function Museum({ session, logout }: { session: Session; logout: () => void }) {
     );
     return () => subscription.remove();
   }, [friend, screen, menu]);
+  if (!catalog)
+    return (
+      <ScreenStackItem screenId="catalog-loading" {...pageProps}>
+        <View
+          style={{
+            flex: 1,
+            justifyContent: "center",
+            alignItems: "center",
+            gap: 12,
+          }}
+        >
+          {failed ? (
+            <>
+              <Text>Could not load the catalog.</Text>
+              <Button label="Retry" onPress={refreshCatalog} />
+            </>
+          ) : (
+            <ActivityIndicator />
+          )}
+        </View>
+      </ScreenStackItem>
+    );
   return (
-    <>
+    <AvatarRefresh.Provider value={avatarRefresh}>
       <ScreenStackItem
         pointerEvents={screen === "Collection" ? "auto" : "none"}
         screenId="collection"
         {...pageProps}
       >
-        <Collection client={client} />
+        <Collection
+          catalog={catalog}
+          refreshCatalog={refreshSession}
+          client={client}
+        />
         {menu && (
           <Pressable
             accessibilityLabel="Dismiss account actions"
@@ -321,7 +369,7 @@ function Museum({ session, logout }: { session: Session; logout: () => void }) {
             <Avatar
               username={session.username}
               token={session.token}
-              version={avatarVersion}
+              version={ownAvatar}
               size={36}
             />
           </TapScale>
@@ -437,7 +485,7 @@ function Museum({ session, logout }: { session: Session; logout: () => void }) {
           />
           {screen === "Settings" ? (
             <Settings
-              version={avatarVersion}
+              version={ownAvatar}
               setVersion={setAvatarVersion}
               session={session}
               client={client}
@@ -446,6 +494,12 @@ function Museum({ session, logout }: { session: Session; logout: () => void }) {
             />
           ) : (
             <Friends
+              directory={directory.data}
+              directoryFailed={directory.failed}
+              refreshing={directory.loading}
+              refresh={refreshSession}
+              refreshDirectory={directory.refresh}
+              total={catalog.releasedIds.size}
               client={client}
               token={session.token}
               open={open}
@@ -467,6 +521,12 @@ function Museum({ session, logout }: { session: Session; logout: () => void }) {
             }}
           />
           <Collection
+            catalog={catalog}
+            refreshCatalog={refreshSession}
+            friendAvatar={
+              directory.data?.friends.find((p) => p.username === friend)
+                ?.avatar_path ?? null
+            }
             friend={friend}
             token={session.token}
             client={client}
@@ -474,7 +534,7 @@ function Museum({ session, logout }: { session: Session; logout: () => void }) {
           />
         </ScreenStackItem>
       )}
-    </>
+    </AvatarRefresh.Provider>
   );
 }
 export default function App() {

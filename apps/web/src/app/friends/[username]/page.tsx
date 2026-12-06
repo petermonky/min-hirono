@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { FriendCollection } from "@/components/friend-collection";
-import { releases } from "@hirono/catalog";
 import { getOwnedCollectibleIds } from "@/lib/collection-store";
-import { buildFriendCollection } from "@/lib/friend-collection";
 import { areFriends } from "@/lib/friends-store";
 import { getSession } from "@/lib/session";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
@@ -28,6 +26,5 @@ export default async function FriendCollectionPage({ params }: { params: Promise
     getOwnedCollectibleIds(username),
     getWishlistItemIds(username),
   ]);
-  const collection = buildFriendCollection(releases, ownedIds, wishlistIds);
-  return <FriendCollection key={username} username={friend.username} avatarPath={friend.avatar_path} {...collection} />;
+  return <FriendCollection key={username} username={friend.username} avatarPath={friend.avatar_path} savedOwned={ownedIds} savedWishlist={wishlistIds} />;
 }

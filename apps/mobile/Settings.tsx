@@ -1,6 +1,7 @@
 import { TapScale } from "@hirono/ui/TapScale.native";
 import { useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
+import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 
@@ -18,7 +19,7 @@ export function Settings({
   client: Client;
   session: Session;
   logout: () => void;
-  version: string;
+  version: string | null;
   setVersion: (path: string) => void;
   back: () => void;
 }) {
@@ -46,11 +47,7 @@ export function Settings({
         { format: SaveFormat.JPEG, compress: 0.85 },
       );
       const form = new FormData();
-      form.append("image", {
-        uri,
-        name: "avatar.jpg",
-        type: "image/jpeg",
-      } as unknown as Blob);
+      form.append("image", new File(uri));
       const { avatarPath } = await client<{ avatarPath: string }>(
         "account/avatar",
         "POST",

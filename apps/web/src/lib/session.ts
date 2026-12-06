@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
@@ -59,7 +60,7 @@ export function verifySessionToken(token?: string): AccountSession | null {
   }
 }
 
-export async function getSession() {
+export const getSession = cache(async function getSession() {
   const cookieStore = await cookies();
   const authorization = (await headers()).get("authorization");
   const token = authorization ? /^Bearer (\S+)$/i.exec(authorization)?.[1] : cookieStore.get(SESSION_COOKIE)?.value;
@@ -73,7 +74,7 @@ export async function getSession() {
     .maybeSingle();
   if (error) throw new Error(`Unable to validate the account: ${error.message}`);
   return data?.session_version === session.version ? { ...session, avatarPath: data.avatar_path as string | null } : null;
-}
+});
 
 export const sessionCookieOptions = {
   httpOnly: true,

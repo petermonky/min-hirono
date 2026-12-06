@@ -1,7 +1,6 @@
 import { TapScale } from "@hirono/ui/TapScale.native";
-import { useCallback, useEffect, useState } from "react";
-import { AppState, ScrollView, View } from "react-native";
-import { allReleasedItemIds } from "@hirono/catalog";
+import { useEffect, useState } from "react";
+import { RefreshControl, ScrollView, View } from "react-native";
 import type { Client } from "./api";
 import {
   Avatar,
@@ -24,55 +23,40 @@ type Invitation = Person & { id: string };
 type Match = Person & {
   relationship: "friend" | "incoming" | "outgoing" | "none";
 };
-type Directory = { friends: Person[]; invitations: Invitation[] };
+export type Directory = {
+  avatarPath: string | null;
+  friends: Person[];
+  invitations: Invitation[];
+};
 
 export function Friends({
+  total,
+  directory,
+  directoryFailed,
+  refreshing,
+  refresh,
+  refreshDirectory,
   client,
   token,
   open,
   back,
 }: {
+  total: number;
+  directory: Directory | null;
+  directoryFailed: boolean;
+  refreshing: boolean;
+  refresh: () => Promise<void>;
+  refreshDirectory: () => Promise<boolean>;
   client: Client;
   token: string;
   open: (name: string) => void;
   back: () => void;
 }) {
-  const [directory, setDirectory] = useState<Directory | null>(null);
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<Match[]>([]);
   const [revision, reload] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const refresh = useCallback(() => reload((n) => n + 1), []);
-  useEffect(() => {
-    const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") refresh();
-    });
-    const interval = setInterval(() => {
-      if (AppState.currentState === "active") refresh();
-    }, 30000);
-    return () => {
-      subscription.remove();
-      clearInterval(interval);
-    };
-  }, [refresh]);
-  useEffect(() => {
-    let active = true;
-    client<Directory>("friends")
-      .then((data) => {
-        if (active) {
-          setDirectory(data);
-          setError("");
-        }
-      })
-      .catch((e) => {
-        if (active) setError(e.message);
-      });
-    return () => {
-      active = false;
-    };
-  }, [client, revision]);
   useEffect(() => {
     let active = true;
     const term = query.trim();
@@ -104,7 +88,8 @@ export function Friends({
     setBusy(true);
     try {
       await client("friends/invites", method, payload);
-      refresh();
+      await refreshDirectory();
+      reload((n) => n + 1);
     } catch (e) {
       report(e);
     } finally {
@@ -120,13 +105,22 @@ export function Friends({
             <Text style={{ fontFamily: "BarlowBold" }}>{p.username}</Text>
             {trailing}
           </View>
-          <Progress owned={p.ownedCount} total={allReleasedItemIds.size} />
+          <Progress owned={p.ownedCount} total={total} />
         </View>
       </View>
     );
   }
   return (
     <ScrollView
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={async () => {
+            await refresh();
+            reload((n) => n + 1);
+          }}
+        />
+      }
       stickyHeaderIndices={[1]}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.body}
@@ -151,9 +145,11 @@ export function Friends({
         />
       </View>
       <View>
-        {!!error && (
+        {directoryFailed && (
           <>
-            <Text style={{ color: "#c91524" }}>{error}</Text>
+            <Text style={{ color: "#c91524" }}>
+              Could not load your friends.
+            </Text>
             <Button label="Retry" onPress={refresh} />
           </>
         )}

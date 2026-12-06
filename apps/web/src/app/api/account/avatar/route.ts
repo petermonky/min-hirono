@@ -28,7 +28,8 @@ export async function GET(request: Request) {
   const etag = `"${createHash("sha256").update(avatarPath).digest("hex")}"`;
   const headers = {
     "Content-Type": "image/webp",
-    "Cache-Control": version ? "private, max-age=86400, must-revalidate" : "private, no-cache",
+    "Cache-Control": version ? "private, max-age=31536000, immutable" : "private, no-cache",
+    "Vary": "Cookie, Authorization",
     "ETag": etag,
     "X-Content-Type-Options": "nosniff",
   };

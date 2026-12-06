@@ -6,14 +6,15 @@ import { FormEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/icon";
 import { Avatar } from "@/components/avatar";
+import { useSessionData } from "./session-data";
 import { AvatarEditor } from "@/components/avatar-editor";
 
 const MASKED_PASSWORD = "••••••••••••";
 
-export function AccountSettings({ username, initialAvatarPath }: { username: string; initialAvatarPath: string | null }) {
+export function AccountSettings({ username }: { username: string }) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [avatarPath, setAvatarPath] = useState(initialAvatarPath);
+  const { avatarPath, setAvatarPath } = useSessionData();
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarError, setAvatarError] = useState("");
   const [editing, setEditing] = useState(false);
@@ -105,7 +106,6 @@ export function AccountSettings({ username, initialAvatarPath }: { username: str
             setAvatarPath(path);
             setAvatarFile(null);
             setMessage("Profile picture updated.");
-            router.refresh();
           }} />}
 
           <dl className="mt-10 w-full border-y border-hairline">

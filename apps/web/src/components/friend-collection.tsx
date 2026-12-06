@@ -8,13 +8,17 @@ import { ReleaseCard } from "@/components/collection-cards";
 import { categoryOptions, FilterPill, FilterRail } from "@/components/collection-filters";
 import type { CategoryFilter, TagFilter } from "@/components/collection-filters";
 import { Icon } from "@/components/icon";
-import type { Release } from "@hirono/catalog";
 import { filterCollection } from "@hirono/catalog";
-import type { FriendCollectionView } from "@/lib/friend-collection";
+import { useSessionData } from "./session-data";
+import { buildFriendCollection, type FriendCollectionView } from "@/lib/friend-collection";
 
-type Props = { username: string; avatarPath: string | null; releases: Release[]; ownedIds: string[]; wishlistIds: string[]; total: number };
+type Props = { username: string; avatarPath: string | null; savedOwned: string[]; savedWishlist: string[] };
 
-export function FriendCollection({ username, avatarPath, releases, ownedIds, wishlistIds, total }: Props) {
+export function FriendCollection({ username, avatarPath, savedOwned, savedWishlist }: Props) {
+  const { releases: catalog, directory } = useSessionData();
+  const profile = directory?.friends.find(friend => friend.username === username);
+  const { releases, ownedIds, wishlistIds, total } = useMemo(
+    () => buildFriendCollection(catalog, savedOwned, savedWishlist), [catalog, savedOwned, savedWishlist]);
   const [view, setView] = useState<FriendCollectionView>("owned");
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
@@ -58,7 +62,7 @@ export function FriendCollection({ username, avatarPath, releases, ownedIds, wis
       </Link>
 
       <section className="flex items-center gap-5 py-10 md:py-12" aria-labelledby="friend-collection-title">
-        <Avatar username={username} path={avatarPath} className="size-20 border border-hairline" iconClassName="size-8" />
+        <Avatar username={username} path={profile ? profile.avatar_path : avatarPath} className="size-20 border border-hairline" iconClassName="size-8" />
         <div className="min-w-0 w-full max-w-md">
           <h1 id="friend-collection-title" className="display-sm break-words">{username}</h1>
           <div className="mb-3 mt-4 flex items-end justify-between gap-3 text-xs tabular-nums">

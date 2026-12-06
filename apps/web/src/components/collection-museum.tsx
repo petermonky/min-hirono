@@ -9,6 +9,7 @@ import { Avatar } from "@/components/avatar";
 import { ChangelogModal } from "@/components/changelog-modal";
 import { filterCollection, type OwnershipFilter, type CollectibleItem, type Release } from "@hirono/catalog";
 
+import { useSessionData } from "./session-data";
 import { OwnershipWrites } from "@/lib/ownership-writes";
 import { ReleaseCard } from "@/components/collection-cards";
 import { categoryOptions, FilterPill, FilterRail } from "@/components/collection-filters";
@@ -45,7 +46,8 @@ function parseOwned(raw: string | null, validIds: Set<string>) {
   }
 }
 
-export function CollectionMuseum({ releases, initialOwned, initialWishlist, username, avatarPath }: { releases: Release[]; initialOwned: string[]; initialWishlist: string[]; username: string; avatarPath: string | null }) {
+export function CollectionMuseum({ initialOwned, initialWishlist, username }: { initialOwned: string[]; initialWishlist: string[]; username: string }) {
+  const { releases, avatarPath } = useSessionData();
   const router = useRouter();
   const validIds = useMemo(() => new Set(releases.filter((release) => release.status !== "upcoming").flatMap((release) => release.items.map((item) => item.id))), [releases]);
   const [owned, setOwned] = useState(() => new Set(initialOwned.filter((id) => validIds.has(id))));

@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./catalog.ts",
+    "./source": "./source.ts",
     "./changelog": "./changelog.ts"
   }
 }

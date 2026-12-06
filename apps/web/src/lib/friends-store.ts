@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
-import { allReleasedItemIds } from "@hirono/catalog";
+import { getReleasedItemIds } from "@/lib/catalog";
 
 export type Friend = { username: string; avatar_path: string | null; ownedCount: number };
 export type FriendInvite = Friend & { id: string };
@@ -38,6 +38,7 @@ async function getProfilesWithProgress(friendIds: string[]) {
   const pageSize = 1000;
   const friends: Omit<Friend, "ownedCount">[] = [];
   const counts = new Map<string, number>();
+  const allReleasedItemIds = await getReleasedItemIds();
   // Bound query sizes and fetch only connected accounts and their collection rows.
   for (let start = 0; start < friendIds.length; start += 200) {
     const batch = friendIds.slice(start, start + 200);
