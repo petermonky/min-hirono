@@ -31,7 +31,7 @@ The debug APK is at `app/build/outputs/apk/debug/app-debug.apk` under the genera
 
 To build a standalone Android APK, set `EXPO_PUBLIC_API_URL=https://www.yourhirono.com` in `apps/mobile/.env.production.local` or export it in the build shell. Run `npm run apk` from the repository root. Expo embeds the public URL at build time, so rebuild after changing it. The APK uses the hosted API and artwork without Metro or USB. Keep credentials in the web environment.
 
-The locally signed APK is at `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`. This local release build uses the Expo project's debug signing key for sideloading. Attach the APK as `your-hirono.apk` to the latest GitHub Release to update the web drawer download.
+The locally signed APK is at `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`. This local release build uses the Expo project's debug signing key for sideloading. For each Android release, increase `expo.version` and `expo.android.versionCode` in `apps/mobile/app.json` before building with the same signing key. Publish a stable GitHub Release tagged `vMAJOR.MINOR.PATCH` matching the app version, attach the APK as `your-hirono.apk`, and mark the release as latest. This updates the web drawer download and lets older apps with update checking prompt on launch or return to the foreground.
 
 Run `npm test` for collection and artwork regression checks. With the migrated local Hirono Supabase stack running, `npm run test:integration` verifies a populated legacy upgrade in a disposable database and exercises the web API with two temporary local accounts.
 
