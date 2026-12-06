@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
-import { catalog } from "../data/hirono-catalog.js";
+import { catalog } from "../packages/catalog/hirono-catalog.js";
 
-const externalArtwork = JSON.parse(readFileSync(new URL("../src/data/external-artwork.json", import.meta.url), "utf8"));
+const externalArtwork = JSON.parse(readFileSync(new URL("../packages/catalog/external-artwork.json", import.meta.url), "utf8"));
 
 const fail = (message) => {
   throw new Error(`Catalog validation failed: ${message}`);
@@ -69,7 +69,7 @@ const validateExternalArtwork = (kind, entries, validIds) => {
   for (const [id, entry] of Object.entries(entries)) {
     assert(validIds.has(id), `external ${kind} artwork points to unknown id ${id}`);
     assert(typeof entry.src === "string" && entry.src.startsWith("/artwork/"), `external ${kind} artwork ${id} must use a checked-in local asset`);
-    assert(existsSync(`public${entry.src}`), `external ${kind} artwork file is missing for ${id}`);
+    assert(existsSync(`apps/web/public${entry.src}`), `external ${kind} artwork file is missing for ${id}`);
     assert(typeof entry.sourceUrl === "string" && entry.sourceUrl.startsWith("https://"), `external ${kind} artwork ${id} needs an HTTPS source URL`);
     assert(typeof entry.provider === "string" && entry.provider.trim(), `external ${kind} artwork ${id} needs a provider`);
     assert(typeof entry.attribution === "string" && entry.attribution.trim(), `external ${kind} artwork ${id} needs attribution`);
@@ -79,13 +79,13 @@ const validateExternalArtwork = (kind, entries, validIds) => {
 validateExternalArtwork("item", externalArtwork.items, itemIds);
 validateExternalArtwork("cover", externalArtwork.covers, releaseIds);
 
-assert(catalog.length === 62, "unexpected total release count");
-assert(itemIds.size === 268, "unexpected collectible count");
+assert(catalog.length === 67, "unexpected total release count");
+assert(itemIds.size === 273, "unexpected collectible count");
 assert(catalog.find((release) => release.id === "hirono-harry-potter")?.status !== "upcoming", "Harry Potter must count toward collection completion");
 const snowman = catalog.find((release) => release.id === "hirono-snowman");
 assert(snowman?.releaseDate === "2026-10-22" && snowman.status === "upcoming", "Snowman must retain its official upcoming release date");
 assert(snowman?.items.length === 1 && snowman.items[0].image?.src, "Snowman must include its official product image");
-assert(catalog.filter((release) => release.tags.includes("mixed-ip")).length === 15, "unexpected mixed-IP release count");
+assert(catalog.filter((release) => release.tags.includes("mixed-ip")).length === 16, "unexpected mixed-IP release count");
 assert(catalog.find((release) => release.id === "hirono-little-hare-plush")?.items.length === 2, "Little Hare must include regular and special versions");
 assert(releaseIds.has("hirono-shanghai-pts-limited-figures"), "HIRONO Doll Panda is missing");
 
