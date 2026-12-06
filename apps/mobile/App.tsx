@@ -44,6 +44,7 @@ import {
 } from "./controls";
 import { Collection } from "./Collection";
 import { Friends } from "./Friends";
+import { useReleaseUpdate } from "./use-release-update";
 import { Settings } from "./Settings";
 
 function Login({ onLogin }: { onLogin: (session: Session) => void }) {
@@ -477,6 +478,7 @@ function Museum({ session, logout }: { session: Session; logout: () => void }) {
   );
 }
 export default function App() {
+  useReleaseUpdate();
   const [fontReady, fontError] = useFonts(fonts);
   const [session, setSession] = useState<Session | null>(null);
   const reduced = useReducedMotion();
