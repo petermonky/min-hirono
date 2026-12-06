@@ -7,6 +7,7 @@ import Reanimated, {
 } from "react-native-reanimated";
 import { museumEase, useReducedMotion, useTransition } from "@hirono/ui/motion";
 import { useFonts } from "expo-font";
+import { FriendCache } from "@hirono/catalog/friend-cache";
 import { changelog } from "@hirono/catalog/changelog";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -188,9 +189,14 @@ function Museum({ session, logout }: { session: Session; logout: () => void }) {
     },
     [session.token, logout],
   );
+  const [friendCache] = useState(() => new FriendCache());
   const loadDirectory = useCallback(
-    () => client<Directory>("friends"),
-    [client],
+    () => client<Directory>("friends").then(data => {
+      friendCache.retain(data.friends);
+      open(current => data.friends.some(person => person.username === current) ? current : "");
+      return data;
+    }),
+    [client, friendCache],
   );
   const directory = useSessionLoad(loadDirectory);
   const refreshSession = async () => {
@@ -527,6 +533,7 @@ function Museum({ session, logout }: { session: Session; logout: () => void }) {
               directory.data?.friends.find((p) => p.username === friend)
                 ?.avatar_path ?? null
             }
+            friendCache={friendCache}
             friend={friend}
             token={session.token}
             client={client}

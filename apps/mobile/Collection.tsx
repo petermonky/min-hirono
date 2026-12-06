@@ -40,7 +40,8 @@ import {
   report,
   styles,
 } from "./controls";
-import { url, type Client } from "./api";
+import type { FriendCache } from "@hirono/catalog/friend-cache";
+import { ApiError, url, type Client } from "./api";
 
 import {
   applySavedUpdate,
@@ -182,6 +183,7 @@ export const Collection = memo(function Collection({
   catalog,
   refreshCatalog,
   friendAvatar,
+  friendCache,
   client,
   friend,
   token,
@@ -190,13 +192,14 @@ export const Collection = memo(function Collection({
   catalog: { releases: Release[]; releasedIds: Set<string> };
   refreshCatalog: () => Promise<void>;
   client: Client;
+  friendCache?: FriendCache;
   friendAvatar?: string | null;
   friend?: string;
   token?: string;
   back?: () => void;
 }) {
   const { releases, releasedIds: allReleasedItemIds } = catalog;
-  const [saved, renderSaved] = useState<Saved | null>(null);
+  const [saved, renderSaved] = useState<Saved | null>(() => friend && friendCache ? friendCache.peek(friend) ?? null : null);
   const latest = useRef<Saved | null>(null);
   const setSaved = useCallback((value: Saved) => {
     latest.current = value;
@@ -239,14 +242,17 @@ export const Collection = memo(function Collection({
   const [mixed, setMixed] = useState(false);
   const [collapsed, collapse] = useState<string[]>([]);
   const [expanded, expand] = useState<string[]>([]);
-  const load = useCallback(async () => {
-    if (friend) return client<Saved>("friends/" + encodeURIComponent(friend));
+  const load = useCallback(async (refresh = false) => {
+    if (friend) {
+      const fetchItems = () => client<Saved>("friends/" + encodeURIComponent(friend));
+      return friendCache ? friendCache.load(friend, fetchItems, refresh) : fetchItems();
+    }
     const [a, b] = await Promise.all([
       client<Pick<Saved, "owned">>("collection"),
       client<Pick<Saved, "wishlist">>("wishlist"),
     ]);
     return { ...a, ...b };
-  }, [client, friend]);
+  }, [client, friend, friendCache]);
   const [refreshing, setRefreshing] = useState(false);
   const refresh = useCallback(async () => {
     if (lock.current) return;
@@ -255,16 +261,17 @@ export const Collection = memo(function Collection({
     setBusy(true);
     try {
       await writes.current?.flush();
-      const [data] = await Promise.all([load(), refreshCatalog()]);
+      const [data] = await Promise.all([load(true), refreshCatalog()]);
       setSaved(data);
     } catch (e) {
+      if (friend && e instanceof ApiError && [403, 404].includes(e.status)) back?.();
       report(e);
     } finally {
       lock.current = false;
       setBusy(false);
       setRefreshing(false);
     }
-  }, [load, setSaved, refreshCatalog]);
+  }, [load, setSaved, refreshCatalog, friend, back]);
   useEffect(() => {
     let active = true;
     load()

@@ -2,19 +2,41 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { ReleaseCard } from "@/components/collection-cards";
 import { categoryOptions, FilterPill, FilterRail } from "@/components/collection-filters";
 import type { CategoryFilter, TagFilter } from "@/components/collection-filters";
 import { Icon } from "@/components/icon";
+import type { FriendItems } from "@hirono/catalog/friend-cache";
 import { filterCollection } from "@hirono/catalog";
 import { useSessionData } from "./session-data";
 import { buildFriendCollection, type FriendCollectionView } from "@/lib/friend-collection";
 
 type Props = { username: string; avatarPath: string | null; savedOwned: string[]; savedWishlist: string[] };
 
-export function FriendCollection({ username, avatarPath, savedOwned, savedWishlist }: Props) {
+export function FriendCollection({ username, avatarPath }: Pick<Props, "username" | "avatarPath">) {
+  const { friendCache } = useSessionData();
+  const [saved, setSaved] = useState(() => friendCache.peek(username));
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    friendCache.load(username, async () => {
+      const response = await fetch("/api/friends/" + encodeURIComponent(username), { cache: "no-store" });
+      if (!response.ok) throw new Error("Could not load collection");
+      return response.json() as Promise<FriendItems>;
+    }).then(items => { if (active) setSaved(items); }, () => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [friendCache, username]);
+  if (!saved) return <main className="mx-auto max-w-[1280px] px-5 py-6 text-sm">
+    <Link href="/friends" className="underline">Back to friends</Link>
+    <p role="status" className="mt-6">{failed ? "Couldn’t load this collection." : "Loading collection…"}</p>
+    {failed && <button className="mt-4 underline" onClick={() => window.location.reload()}>Try again</button>}
+  </main>;
+  return <FriendItemsView username={username} avatarPath={avatarPath} savedOwned={saved.owned} savedWishlist={saved.wishlist} />;
+}
+
+function FriendItemsView({ username, avatarPath, savedOwned, savedWishlist }: Props) {
   const { releases: catalog, directory } = useSessionData();
   const profile = directory?.friends.find(friend => friend.username === username);
   const { releases, ownedIds, wishlistIds, total } = useMemo(

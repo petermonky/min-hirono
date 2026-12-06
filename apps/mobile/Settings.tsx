@@ -1,6 +1,7 @@
 import { TapScale } from "@hirono/ui/TapScale.native";
 import { useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
+import config from "./app.json";
 import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
@@ -85,7 +86,7 @@ export function Settings({
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.body}
+      contentContainerStyle={[styles.body, { flexGrow: 1, paddingBottom: 16 }]}
     >
       <Back label="Collection" onPress={back} />
       <View
@@ -233,6 +234,11 @@ export function Settings({
             </Text>
           )}
         </View>
+      </View>
+      <View style={{ flexGrow: 1, alignItems: "flex-end", justifyContent: "flex-end", paddingTop: 32 }}>
+        <Text accessibilityLabel={`App version ${config.expo.version}`} style={{ fontSize: 11, color: "#767676" }}>
+          v{config.expo.version}
+        </Text>
       </View>
     </ScrollView>
   );

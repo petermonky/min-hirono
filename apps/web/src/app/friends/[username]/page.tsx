@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { FriendCollection } from "@/components/friend-collection";
-import { getOwnedCollectibleIds } from "@/lib/collection-store";
 import { areFriends } from "@/lib/friends-store";
 import { getSession } from "@/lib/session";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
-import { getWishlistItemIds } from "@/lib/wishlist-store";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Friend collection · your hirono" };
@@ -22,9 +20,5 @@ export default async function FriendCollectionPage({ params }: { params: Promise
     .select("username, avatar_path").eq("username", username).maybeSingle();
   if (error) throw new Error("Unable to load this friend.");
   if (!friend) notFound();
-  const [ownedIds, wishlistIds] = await Promise.all([
-    getOwnedCollectibleIds(username),
-    getWishlistItemIds(username),
-  ]);
-  return <FriendCollection key={username} username={friend.username} avatarPath={friend.avatar_path} savedOwned={ownedIds} savedWishlist={wishlistIds} />;
+  return <FriendCollection key={username} username={friend.username} avatarPath={friend.avatar_path} />;
 }
