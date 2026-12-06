@@ -814,6 +814,11 @@ const SeriesRow = memo(function SeriesRow({
 }) {
   const releaseOwned = release.items.filter((i) => ownedIds.has(i.id)).length;
   const upcoming = release.status === "upcoming";
+  const tags = [
+    release.collaboration && "Collaboration",
+    release.tags.includes("mixed-ip") && "Mixed IP",
+    upcoming && "Coming soon",
+  ].filter(Boolean);
   const visible = release.visibleItems;
   const renderGrid = useCallback(
     () => (
@@ -948,31 +953,57 @@ const SeriesRow = memo(function SeriesRow({
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
           onPress={() => toggle(release.id)}
-          style={[styles.row, { gap: 16 }]}
+          style={{ gap: 16 }}
         >
-          <View
-            style={{
-              width: 120,
-              height: 120,
-              backgroundColor: "#f6f6f6",
-              justifyContent: "center",
-              alignItems: "center",
-            }}
-          >
-            {release.coverImage ? (
-              <Image
-                accessibilityLabel={release.name}
-                fadeDuration={0}
-                resizeMethod="resize"
-                source={{ uri: url(release.coverImage) }}
-                style={{ width: 120, height: 120 }}
-              />
-            ) : (
-              <Text style={styles.small}>Image unavailable</Text>
-            )}
-          </View>
-          <View style={{ flex: 1, gap: 8 }}>
+          {tags.length > 0 && (
             <View style={[styles.row, { flexWrap: "wrap" }]}>
+              {tags.map((tag) => (
+                <Text
+                  key={String(tag)}
+                  style={[
+                    styles.label,
+                    {
+                      backgroundColor:
+                        tag === "Coming soon"
+                          ? "#e60012"
+                          : tag === "Mixed IP"
+                            ? "#111"
+                            : "#666",
+                      color: "white",
+                      fontSize: 9,
+                      paddingVertical: 4,
+                      paddingHorizontal: 8,
+                    },
+                  ]}
+                >
+                  {tag}
+                </Text>
+              ))}
+            </View>
+          )}
+          <View style={[styles.row, { gap: 16 }]}>
+            <View
+              style={{
+                width: 120,
+                height: 120,
+                backgroundColor: "#f6f6f6",
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              {release.coverImage ? (
+                <Image
+                  accessibilityLabel={release.name}
+                  fadeDuration={0}
+                  resizeMethod="resize"
+                  source={{ uri: url(release.coverImage) }}
+                  style={{ width: 120, height: 120 }}
+                />
+              ) : (
+                <Text style={styles.small}>Image unavailable</Text>
+              )}
+            </View>
+            <View style={{ flex: 1, gap: 8 }}>
               <Text style={[styles.label, { fontFamily: "BarlowMedium" }]}>
                 {release.type}　·　
                 {release.releaseDate
@@ -985,50 +1016,23 @@ const SeriesRow = memo(function SeriesRow({
                     })
                   : release.year || "Date unknown"}
               </Text>
-              {[
-                release.collaboration && "Collaboration",
-                release.tags.includes("mixed-ip") && "Mixed IP",
-                upcoming && "Coming soon",
-              ]
-                .filter(Boolean)
-                .map((tag) => (
-                  <Text
-                    key={String(tag)}
-                    style={[
-                      styles.label,
-                      {
-                        backgroundColor:
-                          tag === "Coming soon"
-                            ? "#e60012"
-                            : tag === "Mixed IP"
-                              ? "#111"
-                              : "#666",
-                        color: "white",
-                        fontSize: 9,
-                        padding: 4,
-                      },
-                    ]}
-                  >
-                    {tag}
-                  </Text>
-                ))}
-            </View>
-            <Text style={styles.sub}>{release.name}</Text>
-            {!friend && (
-              <View style={{ marginTop: 8 }}>
-                <Progress
-                  owned={releaseOwned}
-                  total={release.items.length}
-                  upcoming={upcoming}
-                  complete
-                />
+              <Text style={styles.sub}>{release.name}</Text>
+              {!friend && (
+                <View style={{ marginTop: 8 }}>
+                  <Progress
+                    owned={releaseOwned}
+                    total={release.items.length}
+                    upcoming={upcoming}
+                    complete
+                  />
+                </View>
+              )}
+              <View style={[styles.row, { alignSelf: "flex-end", marginTop: 4 }]}>
+                <Text style={{ fontFamily: "BarlowBold", fontSize: 10 }}>
+                  {open ? "Collapse" : "Expand"}
+                </Text>
+                <Icon name="chevron" rotate={open ? "180deg" : "0deg"} />
               </View>
-            )}
-            <View style={[styles.row, { alignSelf: "flex-end", marginTop: 4 }]}>
-              <Text style={{ fontFamily: "BarlowBold", fontSize: 10 }}>
-                {open ? "Collapse" : "Expand"}
-              </Text>
-              <Icon name="chevron" rotate={open ? "180deg" : "0deg"} />
             </View>
           </View>
         </TapScale>

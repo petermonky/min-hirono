@@ -2,12 +2,12 @@
   "expo": {
     "name": "your hirono",
     "slug": "your-hirono",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "platforms": [
       "android"
     ],
     "android": {
-      "versionCode": 3,
+      "versionCode": 4,
       "package": "app.yourhirono.collection",
       "adaptiveIcon": {
         "foregroundImage": "./assets/hirono-launcher-foreground.png",
