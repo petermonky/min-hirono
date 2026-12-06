@@ -72,7 +72,7 @@ export function CollectionMuseum({ releases, initialOwned, initialWishlist, user
   const [accountOpen, setAccountOpen] = useState(false);
   const [accountCanHover, setAccountCanHover] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
-  const [hoveredAccountAction, setHoveredAccountAction] = useState<"changelog" | "logout" | "settings" | "friends" | null>(null);
+  const [hoveredAccountAction, setHoveredAccountAction] = useState<"download" | "changelog" | "logout" | "settings" | "friends" | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const progressSectionRef = useRef<HTMLElement>(null);
@@ -562,6 +562,12 @@ export function CollectionMuseum({ releases, initialOwned, initialWishlist, user
       >
         <span
           role="tooltip"
+          className={`pointer-events-none absolute bottom-[264px] right-full mr-3 translate-y-1/2 whitespace-nowrap bg-ink px-3 py-2 text-xs text-canvas transition-opacity duration-150 ${accountOpen && (!accountCanHover || hoveredAccountAction === "download") ? "opacity-100" : "opacity-0"}`}
+        >
+          Download Android APK
+        </span>
+        <span
+          role="tooltip"
           className={`pointer-events-none absolute bottom-[216px] right-full mr-3 translate-y-1/2 whitespace-nowrap bg-ink px-3 py-2 text-xs text-canvas transition-opacity duration-150 ${accountOpen && (!accountCanHover || hoveredAccountAction === "changelog") ? "opacity-100" : "opacity-0"}`}
         >
           Changelog
@@ -584,7 +590,7 @@ export function CollectionMuseum({ releases, initialOwned, initialWishlist, user
         >
           Friends
         </span>
-        <div className={`relative w-12 overflow-hidden rounded-full border border-ink bg-canvas text-ink transition-[height] duration-200 ease-out ${accountOpen ? "h-60" : "h-12"}`}>
+        <div className={`relative w-12 overflow-hidden rounded-full border border-ink bg-canvas text-ink transition-[height] duration-200 ease-out ${accountOpen ? "h-72" : "h-12"}`}>
           <button
             ref={accountButtonRef}
             type="button"
@@ -596,7 +602,20 @@ export function CollectionMuseum({ releases, initialOwned, initialWishlist, user
           >
             <Avatar path={avatarPath} className={avatarPath ? "size-9" : "size-5"} iconClassName="size-5" />
           </button>
-          <div id="account-actions" aria-hidden={!accountOpen} className={`absolute inset-x-0 bottom-12 flex h-48 flex-col ${accountOpen ? "pointer-events-auto" : "pointer-events-none"}`}>
+          <div id="account-actions" aria-hidden={!accountOpen} className={`absolute inset-x-0 bottom-12 flex h-60 flex-col ${accountOpen ? "pointer-events-auto" : "pointer-events-none"}`}>
+            <a
+              href="https://github.com/petermonky/min-hirono/releases/latest/download/your-hirono.apk"
+              download="your-hirono.apk"
+              onMouseEnter={() => setHoveredAccountAction("download")}
+              onMouseLeave={() => setHoveredAccountAction(null)}
+              onFocus={() => setHoveredAccountAction("download")}
+              onBlur={() => setHoveredAccountAction(null)}
+              tabIndex={accountOpen ? 0 : -1}
+              aria-label="Download Android APK"
+              className={`grid h-12 w-full shrink-0 place-items-center rounded-full transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-focus ${accountOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
+            >
+              <Icon name="download" className="size-5" />
+            </a>
             <button
               type="button"
               onClick={() => {
