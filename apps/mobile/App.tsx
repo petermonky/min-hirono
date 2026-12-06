@@ -1,3 +1,4 @@
+import { report } from "./app-alert";
 import { TapScale } from "@hirono/ui/TapScale.native";
 import { ScreenStack, ScreenStackItem } from "react-native-screens";
 import Reanimated, {
@@ -5,19 +6,16 @@ import Reanimated, {
   useAnimatedStyle,
   withTiming,
 } from "react-native-reanimated";
-import { museumEase, useReducedMotion, useTransition } from "@hirono/ui/motion";
+import { useReducedMotion, useTransition } from "@hirono/ui/motion";
 import { useFonts } from "expo-font";
 import { FriendCache } from "@hirono/catalog/friend-cache";
-import { changelog } from "@hirono/catalog/changelog";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
-  Easing,
   BackHandler,
   Pressable,
   ScrollView,
-  Modal,
   StatusBar,
   StyleSheet,
   View,
@@ -41,9 +39,9 @@ import {
   Logo,
   Text,
   fonts,
-  report,
   styles,
 } from "./controls";
+import { AlertModal } from "./AlertModal";
 import { Collection } from "./Collection";
 import { useSessionLoad } from "./use-session-load";
 import { Friends, type Directory } from "./Friends";
@@ -139,36 +137,13 @@ function Museum({ session, logout }: { session: Session; logout: () => void }) {
   const [avatarVersion, setAvatarVersion] = useState<string>();
   const [menu, setMenu] = useState(false);
   const labels = useTransition(Number(menu), 150);
-  const [history, setHistory] = useState(false);
   const reduced = useReducedMotion();
   const trayStyle = useAnimatedStyle(() => ({
-    height: withTiming(menu ? 240 : 48, {
+    height: withTiming(menu ? 192 : 48, {
       duration: reduced ? 0 : 200,
       easing: UIEasing.bezier(0, 0, 0.58, 1),
     }),
   }));
-  const [dialog] = useState(() => new Animated.Value(0));
-  const [backdrop] = useState(() => new Animated.Value(0));
-  function animateDialog(open: boolean) {
-    const duration = reduced ? 0 : open ? 100 : 90;
-    const easeIn = Easing.bezier(0.42, 0, 1, 1);
-    Animated.parallel([
-      Animated.timing(dialog, {
-        toValue: Number(open),
-        duration,
-        easing: open ? museumEase : easeIn,
-        useNativeDriver: true,
-      }),
-      Animated.timing(backdrop, {
-        toValue: Number(open),
-        duration,
-        easing: open ? Easing.bezier(0, 0, 0.58, 1) : easeIn,
-        useNativeDriver: true,
-      }),
-    ]).start(({ finished }) => {
-      if (finished && !open) setHistory(false);
-    });
-  }
   const pageProps = {
     style: StyleSheet.absoluteFill,
     activityState: 2,
@@ -311,7 +286,7 @@ function Museum({ session, logout }: { session: Session; logout: () => void }) {
               opacity: labels,
             }}
           >
-            {(["Changelog", "Log out", "Settings", "Friends"] as const).map(
+            {(["Log out", "Settings", "Friends"] as const).map(
               (label, index) => (
                 <TapScale
                   key={label}
@@ -327,8 +302,7 @@ function Museum({ session, logout }: { session: Session; logout: () => void }) {
                   }}
                   onPress={() => {
                     setMenu(false);
-                    if (label === "Changelog") setHistory(true);
-                    else if (label === "Log out") logout();
+                    if (label === "Log out") logout();
                     else navigate(label);
                   }}
                 >
@@ -346,7 +320,7 @@ function Museum({ session, logout }: { session: Session; logout: () => void }) {
                   <View style={{ width: 48, alignItems: "center" }}>
                     <Icon
                       name={
-                        (["info", "logout", "settings", "friends"] as const)[
+                        (["logout", "settings", "friends"] as const)[
                           index
                         ]
                       }
@@ -381,100 +355,7 @@ function Museum({ session, logout }: { session: Session; logout: () => void }) {
           </TapScale>
         </Reanimated.View>
 
-        <Modal
-          visible={history}
-          animationType="none"
-          onShow={() => animateDialog(true)}
-          transparent
-          onRequestClose={() => animateDialog(false)}
-        >
-          <View
-            style={{
-              flex: 1,
 
-              justifyContent: "center",
-              padding: 20,
-            }}
-          >
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                StyleSheet.absoluteFill,
-                { backgroundColor: "rgba(0,0,0,0.58)", opacity: backdrop },
-              ]}
-            />
-            <Animated.View
-              style={{
-                opacity: dialog,
-                transform: [
-                  {
-                    translateY: dialog.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [4, 0],
-                    }),
-                  },
-                  {
-                    scale: dialog.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [0.99, 1],
-                    }),
-                  },
-                ],
-                maxHeight: "95%",
-                backgroundColor: "white",
-                borderWidth: 1,
-              }}
-            >
-              <View
-                style={[
-                  styles.spread,
-                  styles.line,
-                  { paddingHorizontal: 24, paddingVertical: 16 },
-                ]}
-              >
-                <Text style={styles.title}>Changelog</Text>
-                <TapScale
-                  accessibilityLabel="Close changelog"
-                  onPress={() => animateDialog(false)}
-                  style={{ padding: 12 }}
-                >
-                  <Icon name="x" size={20} />
-                </TapScale>
-              </View>
-              <ScrollView contentContainerStyle={{ paddingHorizontal: 24 }}>
-                {changelog.map((entry) => (
-                  <View
-                    key={entry.date}
-                    style={[styles.line, { paddingVertical: 24, gap: 20 }]}
-                  >
-                    <Text style={styles.label}>
-                      {new Date(entry.date + "T12:00:00").toLocaleDateString(
-                        "en-GB",
-                        { day: "numeric", month: "long", year: "numeric" },
-                      )}{" "}
-                      {entry.status === "unreleased" ? " · Unreleased" : ""}
-                    </Text>
-                    {entry.updates.map((u) => (
-                      <View key={u.title}>
-                        <Text style={{ fontFamily: "BarlowBold" }}>
-                          {u.title}
-                        </Text>
-                        <Text
-                          style={[
-                            styles.small,
-                            { marginTop: 4, lineHeight: 19 },
-                          ]}
-                        >
-                          {u.description}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                ))}
-              </ScrollView>
-            </Animated.View>
-          </View>
-        </Modal>
       </ScreenStackItem>
       {screen !== "Collection" && (
         <ScreenStackItem
@@ -591,6 +472,7 @@ export default function App() {
               )}
             </ScreenStack>
           )}
+          <AlertModal />
         </View>
       </SafeAreaView>
     </SafeAreaProvider>

@@ -1,3 +1,4 @@
+import { report } from "./app-alert";
 import { TapScale } from "@hirono/ui/TapScale.native";
 import { useEffect, useState } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
@@ -10,7 +11,6 @@ import {
   Progress,
   Search,
   Text,
-  report,
   styles,
 } from "./controls";
 

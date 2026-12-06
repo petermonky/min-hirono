@@ -1,6 +1,9 @@
+import { showAlert } from "./app-alert";
 import { TapScale } from "@hirono/ui/TapScale.native";
 import { useState } from "react";
-import { Alert, ScrollView, View } from "react-native";
+import { changelog } from "@hirono/catalog/changelog";
+import { museumEase, useReducedMotion } from "@hirono/ui/motion";
+import { Animated, Easing, Modal, ScrollView, StyleSheet, View } from "react-native";
 import config from "./app.json";
 import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
@@ -75,7 +78,7 @@ export function Settings({
       setPassword("");
       setConfirm("");
       setCurrentPassword("");
-      Alert.alert("Password updated", "Sign in again with your new password.");
+      showAlert("Password updated", "Sign in again with your new password.");
       logout();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Please try again.");
@@ -234,6 +237,7 @@ export function Settings({
             </Text>
           )}
         </View>
+        <ChangelogLink />
       </View>
       <View style={{ flexGrow: 1, alignItems: "flex-end", justifyContent: "flex-end", paddingTop: 32 }}>
         <Text accessibilityLabel={`App version ${config.expo.version}`} style={{ fontSize: 11, color: "#767676" }}>
@@ -242,4 +246,131 @@ export function Settings({
       </View>
     </ScrollView>
   );
+}
+
+function ChangelogLink() {
+  const [history, setHistory] = useState(false);
+  const reduced = useReducedMotion();
+  const [dialog] = useState(() => new Animated.Value(0));
+  const [backdrop] = useState(() => new Animated.Value(0));
+  function animateDialog(open: boolean) {
+    const duration = reduced ? 0 : open ? 100 : 90;
+    const easeIn = Easing.bezier(0.42, 0, 1, 1);
+    Animated.parallel([
+      Animated.timing(dialog, {
+        toValue: Number(open),
+        duration,
+        easing: open ? museumEase : easeIn,
+        useNativeDriver: true,
+      }),
+      Animated.timing(backdrop, {
+        toValue: Number(open),
+        duration,
+        easing: open ? Easing.bezier(0, 0, 0.58, 1) : easeIn,
+        useNativeDriver: true,
+      }),
+    ]).start(({ finished }) => {
+      if (finished && !open) setHistory(false);
+    });
+  }
+  return <>
+    <TapScale accessibilityRole="button" onPress={() => setHistory(true)}
+      style={{ alignSelf: "flex-start", marginTop: 20, borderBottomWidth: 1, borderColor: "#bdbdbd" }}>
+      <Text style={{ fontFamily: "BarlowBold", fontSize: 10, lineHeight: 15, color: "#666" }}>Changelog</Text>
+    </TapScale>
+    <Modal
+      visible={history}
+      animationType="none"
+      onShow={() => animateDialog(true)}
+      transparent
+      onRequestClose={() => animateDialog(false)}
+    >
+      <View
+        style={{
+          flex: 1,
+
+          justifyContent: "center",
+          padding: 20,
+        }}
+      >
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: "rgba(0,0,0,0.58)", opacity: backdrop },
+          ]}
+        />
+        <Animated.View
+          style={{
+            opacity: dialog,
+            transform: [
+              {
+                translateY: dialog.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [4, 0],
+                }),
+              },
+              {
+                scale: dialog.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0.99, 1],
+                }),
+              },
+            ],
+            maxHeight: "95%",
+            backgroundColor: "white",
+            borderWidth: 1,
+          }}
+        >
+          <View
+            style={[
+              styles.spread,
+              styles.line,
+              { paddingHorizontal: 24, paddingVertical: 16 },
+            ]}
+          >
+            <Text style={styles.title}>Changelog</Text>
+            <TapScale
+              accessibilityLabel="Close changelog"
+              onPress={() => animateDialog(false)}
+              style={{ padding: 12 }}
+            >
+              <Icon name="x" size={20} />
+            </TapScale>
+          </View>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 24 }}>
+            {changelog.map((entry) => (
+              <View
+                key={entry.date}
+                style={[styles.line, { paddingVertical: 24, gap: 20 }]}
+              >
+                <Text style={styles.label}>
+                  {new Date(entry.date + "T12:00:00").toLocaleDateString(
+                    "en-GB",
+                    { day: "numeric", month: "long", year: "numeric" },
+                  )}{" "}
+                  {entry.status === "unreleased" ? " · Unreleased" : ""}
+                </Text>
+                {entry.updates.map((u) => (
+                  <View key={u.title}>
+                    <Text style={{ fontFamily: "BarlowBold" }}>
+                      {u.title}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.small,
+                        { marginTop: 4, lineHeight: 19 },
+                      ]}
+                    >
+                      {u.description}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ))}
+          </ScrollView>
+        </Animated.View>
+      </View>
+    </Modal>
+  </>;
 }

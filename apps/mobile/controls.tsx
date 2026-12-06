@@ -1,7 +1,6 @@
 import { TapScale } from "@hirono/ui/TapScale.native";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import {
-  Alert,
   Animated,
   Easing,
   Image,
@@ -364,11 +363,5 @@ export function Avatar({
         />
       )}
     </View>
-  );
-}
-export function report(error: unknown) {
-  Alert.alert(
-    "Your hirono",
-    error instanceof Error ? error.message : "Please try again.",
   );
 }

@@ -1,3 +1,4 @@
+import { report } from "./app-alert";
 import Animated, {
   Easing,
   useAnimatedScrollHandler,
@@ -37,7 +38,6 @@ import {
   Progress,
   Search,
   Text,
-  report,
   styles,
 } from "./controls";
 import type { FriendCache } from "@hirono/catalog/friend-cache";
@@ -630,7 +630,7 @@ export const Collection = memo(function Collection({
                   backgroundColor: "#000",
                   paddingHorizontal: 20,
                   paddingVertical: 40,
-                  alignItems: "flex-end",
+                  alignItems: "flex-start",
                 }}
               >
                 <TapScale

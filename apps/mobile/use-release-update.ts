@@ -1,5 +1,6 @@
+import { showAlert } from "./app-alert";
 import { useEffect } from "react";
-import { Alert, AppState, Linking } from "react-native";
+import { AppState, Linking } from "react-native";
 import config from "./app.json";
 import { availableUpdate, latestReleaseApi } from "./release-update";
 
@@ -24,12 +25,12 @@ export function useReleaseUpdate() {
           return;
         }
         prompted = update.version;
-        Alert.alert("Update available", `Version ${update.version} of your hirono is ready to download.`, [
-          { text: "Later", style: "cancel" },
+        showAlert("Update available", `Version ${update.version} of your hirono is ready to download.`, [
+          { text: "Later" },
           { text: "Download", onPress: () => {
-            Linking.openURL(update.url).catch(() => Alert.alert("Couldn’t open download", "You can download the APK from the website’s account drawer."));
+            Linking.openURL(update.url).catch(() => showAlert("Couldn’t open download", "Download the APK from the latest release on GitHub."));
           } },
-        ], { cancelable: true });
+        ], true);
       } catch {
         // Offline or unavailable release checks should never interrupt the collection.
       } finally {

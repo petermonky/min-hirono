@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { KeyboardEvent, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/icon";
 import { Avatar } from "@/components/avatar";
-import { ChangelogModal } from "@/components/changelog-modal";
 import { filterCollection, type OwnershipFilter, type CollectibleItem, type Release } from "@hirono/catalog";
 
 import { useSessionData } from "./session-data";
@@ -75,8 +74,7 @@ export function CollectionMuseum({ initialOwned, initialWishlist, username }: { 
   const [showHeaderProgress, setShowHeaderProgress] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [accountCanHover, setAccountCanHover] = useState(false);
-  const [changelogOpen, setChangelogOpen] = useState(false);
-  const [hoveredAccountAction, setHoveredAccountAction] = useState<"download" | "changelog" | "logout" | "settings" | "friends" | null>(null);
+  const [hoveredAccountAction, setHoveredAccountAction] = useState<"download" | "logout" | "settings" | "friends" | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const progressSectionRef = useRef<HTMLElement>(null);
@@ -521,7 +519,7 @@ export function CollectionMuseum({ initialOwned, initialWishlist, username }: { 
       </main>
 
       <footer className="bg-black text-white">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-end gap-5 px-5 py-10 md:px-8">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-start gap-5 px-5 py-10 md:px-8">
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={bulkPending || pendingItemIds.size > 0} onClick={reset} className="chunky-button h-11 border-transparent bg-primary px-4 text-[10px] uppercase text-on-primary">Reset</button>
           </div>
@@ -539,11 +537,6 @@ export function CollectionMuseum({ initialOwned, initialWishlist, username }: { 
           </div>
         </div>}
       </dialog>
-
-      {changelogOpen && <ChangelogModal onDismiss={() => {
-        setChangelogOpen(false);
-        accountButtonRef.current?.focus({ preventScroll: true });
-      }} />}
 
       <div role="status" aria-live="polite" className={`fixed bottom-5 left-1/2 z-50 -translate-x-1/2 bg-ink px-5 py-3 text-xs text-canvas transition-all duration-200 ${toast ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"}`}>{toast}</div>
 
@@ -566,16 +559,10 @@ export function CollectionMuseum({ initialOwned, initialWishlist, username }: { 
       >
         {showApkDownload && <span
           role="tooltip"
-          className={`pointer-events-none absolute bottom-[264px] right-full mr-3 translate-y-1/2 whitespace-nowrap bg-ink px-3 py-2 text-xs text-canvas transition-opacity duration-150 ${accountOpen && (!accountCanHover || hoveredAccountAction === "download") ? "opacity-100" : "opacity-0"}`}
+          className={`pointer-events-none absolute bottom-[216px] right-full mr-3 translate-y-1/2 whitespace-nowrap bg-ink px-3 py-2 text-xs text-canvas transition-opacity duration-150 ${accountOpen && (!accountCanHover || hoveredAccountAction === "download") ? "opacity-100" : "opacity-0"}`}
         >
           Download Android APK
         </span>}
-        <span
-          role="tooltip"
-          className={`pointer-events-none absolute bottom-[216px] right-full mr-3 translate-y-1/2 whitespace-nowrap bg-ink px-3 py-2 text-xs text-canvas transition-opacity duration-150 ${accountOpen && (!accountCanHover || hoveredAccountAction === "changelog") ? "opacity-100" : "opacity-0"}`}
-        >
-          Changelog
-        </span>
         <span
           role="tooltip"
           className={`pointer-events-none absolute bottom-[168px] right-full mr-3 translate-y-1/2 whitespace-nowrap bg-ink px-3 py-2 text-xs text-canvas transition-opacity duration-150 ${accountOpen && (!accountCanHover || hoveredAccountAction === "logout") ? "opacity-100" : "opacity-0"}`}
@@ -594,7 +581,7 @@ export function CollectionMuseum({ initialOwned, initialWishlist, username }: { 
         >
           Friends
         </span>
-        <div className={`relative w-12 overflow-hidden rounded-full border border-ink bg-canvas text-ink transition-[height] duration-200 ease-out ${!accountOpen ? "h-12" : showApkDownload ? "h-72" : "h-60"}`}>
+        <div className={`relative w-12 overflow-hidden rounded-full border border-ink bg-canvas text-ink transition-[height] duration-200 ease-out ${!accountOpen ? "h-12" : showApkDownload ? "h-60" : "h-48"}`}>
           <button
             ref={accountButtonRef}
             type="button"
@@ -620,24 +607,6 @@ export function CollectionMuseum({ initialOwned, initialWishlist, username }: { 
             >
               <Icon name="download" className="size-5" />
             </a>}
-            <button
-              type="button"
-              onClick={() => {
-                setAccountOpen(false);
-                setHoveredAccountAction(null);
-                setChangelogOpen(true);
-              }}
-              onMouseEnter={() => setHoveredAccountAction("changelog")}
-              onMouseLeave={() => setHoveredAccountAction(null)}
-              onFocus={() => setHoveredAccountAction("changelog")}
-              onBlur={() => setHoveredAccountAction(null)}
-              tabIndex={accountOpen ? 0 : -1}
-              aria-label="Changelog"
-              aria-haspopup="dialog"
-              className={`grid h-12 w-full shrink-0 place-items-center rounded-full transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-focus ${accountOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
-            >
-              <Icon name="info" className="size-5" />
-            </button>
             <button
               type="button"
               onClick={lockArchive}

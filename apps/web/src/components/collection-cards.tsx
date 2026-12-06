@@ -116,6 +116,15 @@ export function ReleaseCard(props: ReleaseCardProps) {
   const percent = Math.round((ownedCount / release.items.length) * 100);
   const upcoming = release.status === "upcoming";
   const complete = !upcoming && percent === 100;
+  const mixedIp = release.tags.includes("mixed-ip");
+  const badges = release.collaboration || mixedIp || upcoming ? (
+    <>
+      {release.collaboration && <span className="bg-secondary px-2 py-1 text-[9px] font-bold text-white">Collaboration</span>}
+      {mixedIp && <span className="bg-ink px-2 py-1 text-[9px] font-bold text-white">Mixed IP</span>}
+      {upcoming && <span className="bg-primary px-2 py-1 text-[9px] font-bold text-on-primary">Coming soon</span>}
+    </>
+  ) : null;
+
 
   return (
     <article id={`release-card-${release.id}`} className="release-block border-t border-hairline py-8">
@@ -126,6 +135,7 @@ export function ReleaseCard(props: ReleaseCardProps) {
         aria-controls={`release-${release.id}`}
         className="grid w-full grid-cols-[120px_minmax(0,1fr)] gap-4 text-left md:grid-cols-[180px_minmax(0,1fr)_220px] md:gap-8"
       >
+        {badges && <span className="col-span-full flex flex-wrap gap-2 uppercase md:hidden">{badges}</span>}
         <span className="relative row-span-2 aspect-square self-center overflow-hidden bg-canvas-soft md:row-span-1">
           <ReleaseCover release={release} />
         </span>
@@ -133,9 +143,7 @@ export function ReleaseCard(props: ReleaseCardProps) {
           <span className="mb-2 flex flex-wrap items-center gap-2 text-[10px] font-medium uppercase text-secondary">
             <span>{release.type}</span><span aria-hidden="true">·</span>
             {release.releaseDate ? <time dateTime={release.releaseDate}>{formatDate(release.releaseDate)}</time> : <span>{release.year || "Date unknown"}</span>}
-            {release.collaboration && <span className="bg-secondary px-2 py-1 text-[9px] font-bold text-white">Collaboration</span>}
-            {release.tags.includes("mixed-ip") && <span className="bg-ink px-2 py-1 text-[9px] font-bold text-white">Mixed IP</span>}
-            {upcoming && <span className="bg-primary px-2 py-1 text-[9px] font-bold text-on-primary">Coming soon</span>}
+            {badges && <span className="hidden md:contents">{badges}</span>}
           </span>
           <h3 className="title-text text-pretty">{release.name}</h3>
         </span>

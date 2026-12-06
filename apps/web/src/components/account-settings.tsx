@@ -7,11 +7,13 @@ import { useRouter } from "next/navigation";
 import { Icon } from "@/components/icon";
 import { Avatar } from "@/components/avatar";
 import { useSessionData } from "./session-data";
+import { ChangelogModal } from "@/components/changelog-modal";
 import { AvatarEditor } from "@/components/avatar-editor";
 
 const MASKED_PASSWORD = "••••••••••••";
 
 export function AccountSettings({ username }: { username: string }) {
+  const [changelogOpen, setChangelogOpen] = useState(false);
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { avatarPath, setAvatarPath } = useSessionData();
@@ -167,6 +169,11 @@ export function AccountSettings({ username }: { username: string }) {
           )}
 
           <p className="mt-5 min-h-5 text-xs text-success" role="status" aria-live="polite">{message}</p>
+          <button type="button" aria-haspopup="dialog" onClick={() => setChangelogOpen(true)}
+            className="text-[10px] font-semibold text-secondary underline decoration-hairline-strong underline-offset-4 hover:text-ink">
+            Changelog
+          </button>
+          {changelogOpen && <ChangelogModal onDismiss={() => setChangelogOpen(false)} />}
         </section>
       </div>
     </main>
