@@ -8,6 +8,7 @@ import { Icon } from "@/components/icon";
 import { Avatar } from "@/components/avatar";
 import { filterCollection, type OwnershipFilter, type CollectibleItem, type Release } from "@hirono/catalog";
 
+import { androidApkUrl } from "./android-beta";
 import { AppModal } from "./app-modal";
 import { useSessionData } from "./session-data";
 import { OwnershipWrites } from "@/lib/ownership-writes";
@@ -588,7 +589,7 @@ export function CollectionMuseum({ initialOwned, initialWishlist, username }: { 
           </button>
           <div id="account-actions" aria-hidden={!accountOpen} className={`absolute inset-x-0 bottom-12 flex flex-col ${accountOpen ? "pointer-events-auto" : "pointer-events-none"}`}>
             {showApkDownload && <a
-              href="https://github.com/petermonky/min-hirono/releases/latest/download/your-hirono.apk"
+              href={androidApkUrl}
               download="your-hirono.apk"
               onMouseEnter={() => setHoveredAccountAction("download")}
               onMouseLeave={() => setHoveredAccountAction(null)}

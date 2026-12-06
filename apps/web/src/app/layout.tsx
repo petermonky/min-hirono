@@ -10,6 +10,8 @@ import { getSession } from "@/lib/session";
 import { getCatalog } from "@/lib/catalog";
 import { getFriendsDirectory } from "@/lib/friends-store";
 import { SessionDataProvider } from "@/components/session-data";
+import { AndroidBetaInvite } from "@/components/android-beta";
+import { androidBetaEligible } from "@/lib/android-beta";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -47,6 +49,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     } as CSSProperties}>
       <body className="antialiased">
         <Suspense fallback={null}><NavigationProgress /></Suspense>
+        {session && androidBetaEligible(session.username, process.env.VERCEL_ENV) && !session.androidBetaDismissed && <AndroidBetaInvite key={session.username} />}
         {session && data ? <SessionDataProvider key={session.username} releases={data[0]} initialDirectory={data[1]} initialAvatarPath={session.avatarPath}>{children}</SessionDataProvider> : children}
       </body>
     </html>

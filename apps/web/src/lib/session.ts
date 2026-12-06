@@ -69,11 +69,11 @@ export const getSession = cache(async function getSession() {
 
   const { data, error } = await getSupabaseAdmin()
     .from("accounts")
-    .select("username, avatar_path, session_version")
+    .select("username, avatar_path, session_version, android_beta_dismissed")
     .eq("username", session.username)
     .maybeSingle();
   if (error) throw new Error(`Unable to validate the account: ${error.message}`);
-  return data?.session_version === session.version ? { ...session, avatarPath: data.avatar_path as string | null } : null;
+  return data?.session_version === session.version ? { ...session, androidBetaDismissed: data.android_beta_dismissed === true, avatarPath: data.avatar_path as string | null } : null;
 });
 
 export const sessionCookieOptions = {

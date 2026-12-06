@@ -14,7 +14,7 @@ import { AvatarEditor } from "@/components/avatar-editor";
 
 const MASKED_PASSWORD = "••••••••••••";
 
-export function AccountSettings({ username }: { username: string }) {
+export function AccountSettings({ username, androidBeta }: { username: string; androidBeta: boolean }) {
   const [changelogOpen, setChangelogOpen] = useState(false);
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -179,7 +179,7 @@ export function AccountSettings({ username }: { username: string }) {
             Changelog
           </button>
           <span className="text-[11px] text-secondary">v{version}</span>
-          {changelogOpen && <ChangelogModal onDismiss={() => setChangelogOpen(false)} />}
+          {changelogOpen && <ChangelogModal androidBeta={androidBeta} onDismiss={() => setChangelogOpen(false)} />}
       </footer>
     </main>
   );
