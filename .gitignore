@@ -6,3 +6,7 @@ out
 .env*
 !.env.example
 .vercel
+*.tsbuildinfo
+.expo
+apps/mobile/android
+apps/mobile/dist

@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "your hirono",
+    "slug": "your-hirono",
+    "version": "1.0.0",
+    "platforms": [
+      "android"
+    ],
+    "android": {
+      "package": "app.yourhirono.collection"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "microphonePermission": false
+        }
+      ]
+    ]
+  }
+}

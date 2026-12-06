@@ -13,6 +13,12 @@ comment on table public.accounts is
 alter table public.accounts enable row level security;
 revoke all on table public.accounts from anon, authenticated;
 
+-- A populated pre-account installation already has an owner on every row.
+-- Generate an unknowable password until the operator provisions the owner.
+insert into public.accounts (username, password_hash)
+select username, extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf', 12))
+from (select distinct account_username as username from public.collection_items) owners;
+
 alter table public.collection_items
   add constraint collection_items_account_username_fkey
   foreign key (account_username)

@@ -1,0 +1,242 @@
+import { TapScale } from "@hirono/ui/TapScale.native";
+import { useState } from "react";
+import { Alert, ScrollView, View } from "react-native";
+import * as ImagePicker from "expo-image-picker";
+import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
+
+import { Avatar, Back, Button, Field, Icon, Text, styles } from "./controls";
+import type { Client, Session } from "./api";
+
+export function Settings({
+  client,
+  session,
+  logout,
+  version,
+  setVersion,
+  back,
+}: {
+  client: Client;
+  session: Session;
+  logout: () => void;
+  version: string;
+  setVersion: (path: string) => void;
+  back: () => void;
+}) {
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  async function updatePhoto() {
+    setError("");
+    setMessage("");
+    setBusy(true);
+    try {
+      const selection = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+      });
+      if (selection.canceled) return;
+      const { uri } = await manipulateAsync(
+        selection.assets[0].uri,
+        [{ resize: { width: 512, height: 512 } }],
+        { format: SaveFormat.JPEG, compress: 0.85 },
+      );
+      const form = new FormData();
+      form.append("image", {
+        uri,
+        name: "avatar.jpg",
+        type: "image/jpeg",
+      } as unknown as Blob);
+      const { avatarPath } = await client<{ avatarPath: string }>(
+        "account/avatar",
+        "POST",
+        form,
+      );
+      setVersion(avatarPath);
+      setMessage("Profile picture updated.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function changePassword() {
+    setError("");
+    setMessage("");
+    setBusy(true);
+    try {
+      await client("account/password", "POST", {
+        password,
+        currentPassword,
+        confirmPassword: confirm,
+      });
+      setPassword("");
+      setConfirm("");
+      setCurrentPassword("");
+      Alert.alert("Password updated", "Sign in again with your new password.");
+      logout();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.body}
+    >
+      <Back label="Collection" onPress={back} />
+      <View
+        style={{
+          width: "100%",
+          maxWidth: 448,
+          alignSelf: "center",
+          paddingTop: 36,
+        }}
+      >
+        <TapScale
+          accessibilityRole="button"
+          accessibilityLabel="Change profile picture"
+          disabled={busy}
+          onPress={updatePhoto}
+          style={{ alignSelf: "center", borderWidth: 1, borderRadius: 58 }}
+        >
+          <Avatar
+            username={session.username}
+            token={session.token}
+            version={version}
+            size={112}
+          />
+          <View
+            style={{
+              position: "absolute",
+              bottom: -4,
+              right: -4,
+              width: 36,
+              height: 36,
+              borderRadius: 18,
+              backgroundColor: "#111",
+              alignItems: "center",
+              justifyContent: "center",
+              borderColor: "white",
+              borderWidth: 3,
+            }}
+          >
+            <Icon name="camera" color="white" />
+          </View>
+        </TapScale>
+        <View
+          style={{ marginTop: 40, borderTopWidth: 1, borderColor: "#e6e6e6" }}
+        >
+          {[
+            ["Username", session.username],
+            ["Password", "••••••••••••"],
+          ].map(([label, value]) => (
+            <View
+              key={label}
+              style={[styles.spread, styles.line, { minHeight: 56 }]}
+            >
+              <Text style={styles.small}>{label}</Text>
+              <Text
+                style={{
+                  fontFamily: "BarlowBold",
+                  letterSpacing: label === "Password" ? 2 : 0,
+                }}
+              >
+                {value}
+              </Text>
+            </View>
+          ))}
+        </View>
+        <View style={{ marginTop: 32, gap: 12 }}>
+          {!editing ? (
+            <Button
+              label="Change password"
+              selected
+              onPress={() => {
+                setEditing(true);
+                setError("");
+                setMessage("");
+              }}
+            />
+          ) : (
+            <>
+              <Text style={styles.label}>Current password</Text>
+              <Field
+                accessibilityLabel="Current password"
+                secureTextEntry
+                autoComplete="current-password"
+                value={currentPassword}
+                onChangeText={setCurrentPassword}
+              />
+              <Text style={styles.small}>
+                Changing your password signs you out on all devices.
+              </Text>
+              <Text style={styles.label}>New password</Text>
+              <Field
+                accessibilityLabel="New password"
+                secureTextEntry
+                autoComplete="new-password"
+                value={password}
+                onChangeText={setPassword}
+              />
+              <Text style={[styles.label, { marginTop: 8 }]}>
+                Confirm password
+              </Text>
+              <Field
+                accessibilityLabel="Confirm password"
+                secureTextEntry
+                value={confirm}
+                onChangeText={setConfirm}
+              />
+              <Text
+                accessibilityLiveRegion="polite"
+                style={{ minHeight: 20, color: "#c91524", fontSize: 12 }}
+              >
+                {error}
+              </Text>
+              <View style={styles.row}>
+                <View style={{ flex: 1 }}>
+                  <Button
+                    label="Cancel"
+                    disabled={busy}
+                    onPress={() => {
+                      setEditing(false);
+                      setCurrentPassword("");
+                      setPassword("");
+                      setConfirm("");
+                      setError("");
+                    }}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Button
+                    label={busy ? "Saving…" : "Save password"}
+                    selected
+                    disabled={busy || !currentPassword || !password || !confirm}
+                    onPress={changePassword}
+                  />
+                </View>
+              </View>
+            </>
+          )}
+          {!editing && !!error && (
+            <Text accessibilityLiveRegion="polite" style={{ color: "#c91524" }}>
+              {error}
+            </Text>
+          )}
+          {!!message && (
+            <Text accessibilityLiveRegion="polite" style={{ color: "#177245" }}>
+              {message}
+            </Text>
+          )}
+        </View>
+      </View>
+    </ScrollView>
+  );
+}

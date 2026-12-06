@@ -1,0 +1,10 @@
+{
+  "name": "@hirono/catalog",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./catalog.ts",
+    "./changelog": "./changelog.ts"
+  }
+}

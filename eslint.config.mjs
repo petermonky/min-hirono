@@ -5,5 +5,7 @@ import nextTs from "eslint-config-next/typescript";
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores([".next/**", "node_modules/**"]),
+  { settings: { next: { rootDir: "apps/web" } } },
+  { files: ["apps/mobile/**/*.tsx"], rules: { "jsx-a11y/alt-text": "off" } },
+  globalIgnores(["**/.next/**", "**/node_modules/**", "apps/mobile/android/**", "apps/mobile/.expo/**", "apps/mobile/dist/**"]),
 ]);

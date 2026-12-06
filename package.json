@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build --webpack",
-    "start": "next start",
+    "dev": "npm run dev -w @hirono/web",
+    "build": "npm run build -w @hirono/web",
+    "start": "npm run start -w @hirono/web",
     "lint": "eslint .",
     "validate:catalog": "node scripts/validate-catalog.mjs",
     "db:start": "supabase start",
@@ -15,15 +15,12 @@
     "db:status": "supabase status",
     "db:link": "supabase link --project-ref dmufmfwkdwkhbhimumpb",
     "db:push": "supabase db push",
-    "sync:artwork": "node scripts/sync-popmart-artwork.mjs"
-  },
-  "dependencies": {
-    "@fontsource/barlow": "^5.3.0",
-    "@supabase/supabase-js": "^2.117.2",
-    "next": "16.3.8",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "sharp": "^0.35.5"
+    "sync:artwork": "node scripts/sync-popmart-artwork.mjs",
+    "android": "bash scripts/android.sh",
+    "dev:mobile": "bash scripts/android.sh start",
+    "check:mobile": "tsc -p apps/mobile/tsconfig.json --noEmit",
+    "test": "node --test tests/*.test.mjs",
+    "test:integration": "node tests/legacy-migration.mjs && npm run build && node tests/accounts.integration.mjs"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.3",
@@ -36,5 +33,9 @@
     "supabase": "^2.119.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5.9.0"
-  }
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
 }

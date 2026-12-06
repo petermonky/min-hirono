@@ -1,6 +1,6 @@
-import { access, mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import sharp from "sharp";
-import { catalog } from "../data/hirono-catalog.js";
+import { catalog } from "../packages/catalog/hirono-catalog.js";
 
 const officialPages = {
   "hirono-the-other-one": "https://www.popmart.com/us/products/739/hirono-the-other-one-series",
@@ -68,7 +68,8 @@ const curatedRemoteCovers = {
 const readJson = async (path, fallback) => {
   try {
     return JSON.parse(await readFile(path, "utf8"));
-  } catch {
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
     return fallback;
   }
 };
@@ -141,8 +142,8 @@ const extractPage = async ([releaseId, url]) => {
   }
 };
 
-const previousArtwork = await readJson("src/data/official-artwork.json", { items: {}, covers: {} });
-const previousSources = await readJson("src/data/official-artwork-sources.json", { items: {}, covers: {} });
+const previousArtwork = await readJson("packages/catalog/official-artwork.json", { items: {}, covers: {} });
+const previousSources = await readJson("packages/catalog/official-artwork-sources.json", { items: {}, covers: {} });
 const remoteArtwork = {
   items: {
     ...Object.fromEntries(Object.entries(previousArtwork.items || {}).filter(([, url]) => url.startsWith("http"))),
@@ -185,7 +186,7 @@ const downloadAsset = async ({ url, releaseId, name }) => {
   const response = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 HironoCatalog/1.0" } });
   if (!response.ok) throw new Error(`${response.status} for ${url}`);
   const extension = extensionFor(url, response.headers.get("content-type") || "");
-  const directory = `public/artwork/${releaseId}`;
+  const directory = `apps/web/public/artwork/${releaseId}`;
   const diskPath = `${directory}/${name}.${extension}`;
   await mkdir(directory, { recursive: true });
   const source = Buffer.from(await response.arrayBuffer());
@@ -205,7 +206,7 @@ const downloadAsset = async ({ url, releaseId, name }) => {
         if (error.code !== "ENOENT") throw error;
       }
     }));
-  return `/${diskPath.replace(/^public\//, "")}`;
+  return `/${diskPath.replace(/^apps\/web\/public\//, "")}`;
 };
 
 const tasks = [];
@@ -229,7 +230,7 @@ const workers = Array.from({ length: 8 }, async () => {
       artwork[task.kind === "item" ? "items" : "covers"][task.key] = localPath;
     } catch (error) {
       const previousPath = previousArtwork[task.kind === "item" ? "items" : "covers"]?.[task.key];
-      if (previousPath?.startsWith("/") && await fileExists(`public${previousPath}`)) {
+      if (previousPath?.startsWith("/") && await fileExists(`apps/web/public${previousPath}`)) {
         artwork[task.kind === "item" ? "items" : "covers"][task.key] = previousPath;
       }
       console.warn(`Could not download ${task.key}: ${error.message}`);
@@ -238,9 +239,17 @@ const workers = Array.from({ length: 8 }, async () => {
 });
 await Promise.all(workers);
 
-await mkdir("src/data", { recursive: true });
-await writeFile("src/data/official-artwork-sources.json", `${JSON.stringify(remoteArtwork, null, 2)}\n`);
-await writeFile("src/data/official-artwork.json", `${JSON.stringify(artwork, null, 2)}\n`);
+await mkdir("packages/catalog", { recursive: true });
+for (const [file, contents] of [["official-artwork-sources.json", remoteArtwork], ["official-artwork.json", artwork]]) {
+  const path = `packages/catalog/${file}`;
+  const temp = `${path}.${process.pid}.tmp`;
+  try {
+    await writeFile(temp, JSON.stringify(contents, null, 2) + "\n");
+    await rename(temp, path);
+  } finally {
+    await unlink(temp).catch(error => { if (error.code !== "ENOENT") throw error; });
+  }
+}
 
 const totalItems = catalog.flatMap((release) => release.items).length;
 const localCount = Object.keys(artwork.items).length;
