@@ -29,6 +29,10 @@ cd android
 
 The debug APK is at `app/build/outputs/apk/debug/app-debug.apk` under the generated Android project and uses Metro for development. To point the app at another web server, set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.local` before starting Metro or bundling. Production bundles require an HTTPS web origin. Android stores its account credential using Expo SecureStore. Server secrets belong in the web workspace.
 
+To build a standalone Android APK, set `EXPO_PUBLIC_API_URL=https://www.yourhirono.com` in `apps/mobile/.env.production.local` or export it in the build shell. Run `npm run apk` from the repository root. Expo embeds the public URL at build time, so rebuild after changing it. The APK uses the hosted API and artwork without Metro or USB. Keep credentials in the web environment.
+
+The locally signed APK is at `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`. This local release build uses the Expo project's debug signing key for sideloading. Attach the APK as `your-hirono.apk` to the latest GitHub Release to update the web drawer download.
+
 Run `npm test` for collection and artwork regression checks. With the migrated local Hirono Supabase stack running, `npm run test:integration` verifies a populated legacy upgrade in a disposable database and exercises the web API with two temporary local accounts.
 
 Run `npm run build`, `npm run check:mobile`, `npm run validate:catalog`, and `npm run lint` from the repository root. To check Android bundling independently, run `npx expo export --platform android` from `apps/mobile`.

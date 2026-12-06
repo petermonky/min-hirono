@@ -16,6 +16,7 @@
     "db:link": "supabase link --project-ref dmufmfwkdwkhbhimumpb",
     "db:push": "supabase db push",
     "sync:artwork": "node scripts/sync-popmart-artwork.mjs",
+    "apk": "bash scripts/android.sh apk",
     "android": "bash scripts/android.sh",
     "dev:mobile": "bash scripts/android.sh start",
     "check:mobile": "tsc -p apps/mobile/tsconfig.json --noEmit",
