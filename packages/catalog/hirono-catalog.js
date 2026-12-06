@@ -13,7 +13,7 @@
     .replace(/(^-|-$)/g, "");
 
   const makeItems = (releaseId, names, options = {}) => names.map((name, index) => {
-    const secret = /secret|dreaming|unknown journey|belonging|silence|puppet|stuffed bear|the pilot|ning ning|never growing up|the disembodied|highway imprint|boundary|tempered aegis/i.test(name);
+    const secret = /secret|dreaming|unknown journey|belonging|silence|stuffed bear|the pilot|ning ning|never growing up|the disembodied|highway imprint|boundary|tempered aegis/i.test(name);
     return {
       id: `${releaseId}-${slug(name.replace(/\s*\(secret\)\s*/gi, ""))}`,
       name: name.replace(/\s*\((secret|special)\)\s*/gi, ""),
@@ -835,6 +835,89 @@
 
   const coreCatalog = [
     release({
+      id: "hirono-between-places-plush",
+      name: "Hirono Between Places Series Plush Doll Pendant Blind Box",
+      releaseDate: "2026-12-03",
+      type: "Plush Pendant",
+      category: "plush",
+      collectionType: "blind-box",
+      sourceUrl: "https://www.popmart.com/us/products/9930",
+      itemNames: ["Auspice", "Pearl", "Verge", "Deep Winter", "Black Tent", "Windborne", "The Still (Secret)"]
+    }),
+    release({
+      id: "hirono-uv-wwr-square-garden-patrol",
+      name: "Hirono × UV WWR Square Garden Patrol Figure",
+      releaseDate: "2026-11-12",
+      type: "Figure",
+      category: "collaborations",
+      collectionType: "standalone",
+      collaboration: "Underverse WWR",
+      sourceUrl: "https://www.popmart.com/us/products/9666",
+      itemNames: ["Square Garden Patrol"]
+    }),
+    release({
+      id: "hirono-uv-wwr-lucky-bertie",
+      name: "Hirono × UV WWR Lucky Bertie Figurine",
+      releaseDate: "2026-11-12",
+      type: "Figurine",
+      category: "collaborations",
+      collectionType: "standalone",
+      collaboration: "Underverse WWR",
+      sourceUrl: "https://www.popmart.com/de/products/hirono-uv-wwr-lucky-bertie-figurine/4882dc31-6e34-4112-9d9f-d7b0dad1278f",
+      itemNames: ["Lucky Bertie"]
+    }),
+    release({
+      id: "hirono-well-pharmacy",
+      name: "Hirono Well Pharmacy Figure",
+      releaseYear: 2026,
+      type: "Figure",
+      category: "figures",
+      collectionType: "standalone",
+      sourceUrl: "https://www.popmart.com/en-HK/products/2009/Hirono-Well-Pharmacy-Figure",
+      itemNames: ["Well Pharmacy"]
+    }),
+    release({
+      id: "hirono-the-little-prince-figurine",
+      name: "Hirono The Little Prince Figurine",
+      releaseYear: 2024,
+      type: "Figurine",
+      category: "collaborations",
+      collectionType: "standalone",
+      collaboration: "Le Petit Prince",
+      sourceUrl: "https://www.popmart.com/en-SG/products/hirono-the-little-prince-figurine/3177dd9e-0e8a-48eb-93b7-b13c37659e6f",
+      itemNames: ["The Little Prince"]
+    }),
+    release({
+      id: "hirono-bear-vinyl-plush-doll",
+      name: "Hirono Bear Vinyl Plush Doll",
+      releaseDate: "2025-08-14",
+      type: "Plush Doll",
+      category: "plush",
+      collectionType: "standalone",
+      sourceUrl: "https://www.popmart.com/us/products/3280",
+      itemNames: ["Bear Vinyl Plush Doll"]
+    }),
+    release({
+      id: "hirono-bear-plush-hand-puppet",
+      name: "Hirono Bear Plush Hand Puppet",
+      releaseDate: "2025-09-25",
+      type: "Plush Hand Puppet",
+      category: "plush",
+      collectionType: "standalone",
+      sourceUrl: "https://www.popmart.com/us/products/3797",
+      itemNames: ["Bear Plush Hand Puppet"]
+    }),
+    release({
+      id: "hirono-dino-plush-hand-puppet",
+      name: "Hirono Dino Plush Hand Puppet",
+      releaseDate: "2025-09-25",
+      type: "Plush Hand Puppet",
+      category: "plush",
+      collectionType: "standalone",
+      sourceUrl: "https://www.popmart.com/us/products/3796",
+      itemNames: ["Dino Plush Hand Puppet"]
+    }),
+    release({
       id: "hirono-the-other-one",
       name: "The Other One Series",
       releaseDate: "2021-10-01",
@@ -1332,7 +1415,6 @@
       type: "Figure",
       category: "figures",
       collectionType: "standalone",
-      status: "upcoming",
       description: "A snowman-themed HIRONO figurine, approximately 15 cm tall, in ABS, PVC, and polyamide. Official US online release: October 22, 2026.",
       palette: ["#ece7df", "#77746e"],
       sourceUrl: "https://www.popmart.com/us/products/9302/hirono-snowman-figurine",

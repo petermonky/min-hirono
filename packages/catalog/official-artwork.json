@@ -217,7 +217,21 @@
     "hirono-penguin-lifeguard-figure-penguin-lifeguard": "/artwork/hirono-penguin-lifeguard-figure/cover.jpg",
     "hirono-kodak-click-figure-kodak-click": "/artwork/hirono-kodak-click-figure/cover.jpg",
     "hirono-keith-haring-figure-100-keith-haring-100": "/artwork/hirono-keith-haring-figure-100/cover.jpg",
-    "hirono-keith-haring-figurine-200-keith-haring-200": "/artwork/hirono-keith-haring-figurine-200/cover.jpg"
+    "hirono-keith-haring-figurine-200-keith-haring-200": "/artwork/hirono-keith-haring-figurine-200/cover.jpg",
+    "hirono-between-places-plush-auspice": "/artwork/hirono-between-places-plush/hirono-between-places-plush-auspice.webp",
+    "hirono-between-places-plush-pearl": "/artwork/hirono-between-places-plush/hirono-between-places-plush-pearl.webp",
+    "hirono-between-places-plush-verge": "/artwork/hirono-between-places-plush/hirono-between-places-plush-verge.webp",
+    "hirono-between-places-plush-deep-winter": "/artwork/hirono-between-places-plush/hirono-between-places-plush-deep-winter.webp",
+    "hirono-between-places-plush-black-tent": "/artwork/hirono-between-places-plush/hirono-between-places-plush-black-tent.webp",
+    "hirono-between-places-plush-windborne": "/artwork/hirono-between-places-plush/hirono-between-places-plush-windborne.webp",
+    "hirono-between-places-plush-the-still": "/artwork/hirono-between-places-plush/hirono-between-places-plush-the-still.webp",
+    "hirono-uv-wwr-square-garden-patrol-square-garden-patrol": "/artwork/hirono-uv-wwr-square-garden-patrol/cover.webp",
+    "hirono-uv-wwr-lucky-bertie-lucky-bertie": "/artwork/hirono-uv-wwr-lucky-bertie/cover.webp",
+    "hirono-well-pharmacy-well-pharmacy": "/artwork/hirono-well-pharmacy/cover.webp",
+    "hirono-the-little-prince-figurine-the-little-prince": "/artwork/hirono-the-little-prince-figurine/cover.webp",
+    "hirono-bear-vinyl-plush-doll-bear-vinyl-plush-doll": "/artwork/hirono-bear-vinyl-plush-doll/cover.webp",
+    "hirono-bear-plush-hand-puppet-bear-plush-hand-puppet": "/artwork/hirono-bear-plush-hand-puppet/cover.webp",
+    "hirono-dino-plush-hand-puppet-dino-plush-hand-puppet": "/artwork/hirono-dino-plush-hand-puppet/cover.webp"
   },
   "covers": {
     "hirono-the-other-one": "/artwork/hirono-the-other-one/cover.jpg",
@@ -254,7 +268,15 @@
     "hirono-penguin-lifeguard-figure": "/artwork/hirono-penguin-lifeguard-figure/cover.jpg",
     "hirono-kodak-click-figure": "/artwork/hirono-kodak-click-figure/cover.jpg",
     "hirono-keith-haring-figure-100": "/artwork/hirono-keith-haring-figure-100/cover.jpg",
-    "hirono-keith-haring-figurine-200": "/artwork/hirono-keith-haring-figurine-200/cover.jpg"
+    "hirono-keith-haring-figurine-200": "/artwork/hirono-keith-haring-figurine-200/cover.jpg",
+    "hirono-between-places-plush": "/artwork/hirono-between-places-plush/cover.webp",
+    "hirono-uv-wwr-square-garden-patrol": "/artwork/hirono-uv-wwr-square-garden-patrol/cover.webp",
+    "hirono-uv-wwr-lucky-bertie": "/artwork/hirono-uv-wwr-lucky-bertie/cover.webp",
+    "hirono-well-pharmacy": "/artwork/hirono-well-pharmacy/cover.webp",
+    "hirono-the-little-prince-figurine": "/artwork/hirono-the-little-prince-figurine/cover.webp",
+    "hirono-bear-vinyl-plush-doll": "/artwork/hirono-bear-vinyl-plush-doll/cover.webp",
+    "hirono-bear-plush-hand-puppet": "/artwork/hirono-bear-plush-hand-puppet/cover.webp",
+    "hirono-dino-plush-hand-puppet": "/artwork/hirono-dino-plush-hand-puppet/cover.webp"
   },
   "sources": {
     "hirono-the-other-one": "https://www.popmart.com/us/products/739/hirono-the-other-one-series",
