@@ -7,13 +7,16 @@ export type ChangelogRelease = {
 // One entry per date, newest first. Historical dates follow commit history.
 // Keep pending work unreleased until deployment, then set its actual release date.
 // Include meaningful user-facing changes; omit provisioning, internal work, and reverted features.
-export const changelog: ReadonlyArray<ChangelogRelease> = [
+const pending: ReadonlyArray<ChangelogRelease & { status: "unreleased" }> = process.env.NODE_ENV === "development" ? [
   {
     date: "2026-12-05",
     status: "unreleased",
     updates: [{ title: "Your collection on Android", description: "Browse releases, update your collection and wishlist, and visit friends from the Android app using your existing account." },
       { title: "Account and collection updates", description: "Changing your password signs you out on every device. You can choose which account imports a collection saved in your browser. Android keeps your collection visible if a save fails." }],
   },
+] : [];
+
+const released: ReadonlyArray<ChangelogRelease & { status: "released" }> = [
   {
     date: "2026-10-20",
     status: "released",
@@ -142,3 +145,5 @@ export const changelog: ReadonlyArray<ChangelogRelease> = [
     ],
   },
 ];
+
+export const changelog: ReadonlyArray<ChangelogRelease> = [...pending, ...released];
